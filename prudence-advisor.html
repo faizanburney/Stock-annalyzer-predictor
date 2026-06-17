@@ -1,0 +1,4467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Prudence — Risk-First Market Analyzer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+:root {
+  --ink: #1a1611;
+  --paper: #faf7f2;
+  --paper-2: #f2ede3;
+  --rule: #2a2520;
+  --gold: #967117;
+  --oxblood: #7a1f1a;
+  --forest: #2d4a2d;
+  --muted: #7a7166;
+  --warn: #a86f1c;
+  --danger: #7a1f1a;
+  --good: #2d4a2d;
+  --soft: rgba(26,22,17,0.06);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: 'IBM Plex Sans', sans-serif;
+  font-size: 15px;
+  line-height: 1.55;
+  min-height: 100vh;
+}
+
+body {
+  background-image:
+    radial-gradient(ellipse at top left, rgba(150,113,23,0.05) 0%, transparent 50%),
+    radial-gradient(ellipse at bottom right, rgba(122,31,26,0.03) 0%, transparent 50%);
+}
+
+/* MASTHEAD */
+.masthead {
+  border-bottom: 3px double var(--ink);
+  padding: 32px 48px 24px;
+  text-align: center;
+  position: relative;
+}
+.masthead::before, .masthead::after {
+  content: "";
+  position: absolute;
+  bottom: -3px;
+  width: 40px;
+  height: 3px;
+  background: var(--gold);
+}
+.masthead::before { left: 48px; }
+.masthead::after { right: 48px; }
+
+.masthead h1 {
+  font-family: 'Cormorant Garamond', serif;
+  font-weight: 500;
+  font-size: 64px;
+  letter-spacing: -0.02em;
+  line-height: 0.95;
+  margin-bottom: 8px;
+}
+.masthead h1 em {
+  font-style: italic;
+  font-weight: 400;
+  color: var(--oxblood);
+}
+.masthead .tagline {
+  font-family: 'Cormorant Garamond', serif;
+  font-style: italic;
+  font-size: 18px;
+  color: var(--muted);
+  letter-spacing: 0.02em;
+}
+.masthead .credo {
+  margin-top: 12px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.3em;
+  color: var(--gold);
+}
+
+/* DISCLAIMER */
+.disclaimer {
+  background: var(--ink);
+  color: var(--paper);
+  padding: 8px 48px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  text-align: center;
+}
+.disclaimer span { color: var(--gold); }
+
+/* CONTAINER */
+.container {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 32px 48px 80px;
+}
+
+/* CONTROL PANEL */
+.controls {
+  background: var(--paper-2);
+  border: 1px solid var(--ink);
+  padding: 24px;
+  margin-bottom: 32px;
+  display: grid;
+  grid-template-columns: 1.2fr 1fr 1fr 1fr 1fr auto;
+  gap: 16px;
+  align-items: end;
+}
+
+.field label {
+  display: block;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+.field input, .field select {
+  width: 100%;
+  padding: 10px 12px;
+  background: var(--paper);
+  border: 1px solid var(--ink);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 13px;
+  color: var(--ink);
+  outline: none;
+}
+.field input:focus, .field select:focus { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(150,113,23,0.15); }
+
+.btn {
+  padding: 11px 22px;
+  background: var(--ink);
+  color: var(--paper);
+  border: none;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.btn:hover { background: var(--gold); }
+.btn-ghost { background: transparent; color: var(--ink); border: 1px solid var(--ink); }
+.btn-ghost:hover { background: var(--ink); color: var(--paper); }
+
+.api-keys {
+  background: var(--paper-2);
+  border: 1px dashed var(--ink);
+  padding: 16px 24px;
+  margin-bottom: 32px;
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr 1fr;
+  gap: 16px;
+}
+@media (max-width: 900px) { .api-keys { grid-template-columns: 1fr 1fr; } }
+
+/* STATE BOXES */
+.error, .loading {
+  padding: 20px 28px;
+  margin-bottom: 24px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+}
+.error { background: var(--oxblood); color: var(--paper); }
+.loading { background: var(--paper-2); border: 1px solid var(--ink); text-align: center; text-transform: uppercase; letter-spacing: 0.2em; }
+.loading::after { content: "..."; animation: dots 1.2s steps(4,end) infinite; }
+@keyframes dots { 0%,20%{content:""} 40%{content:"."} 60%{content:".."} 80%,100%{content:"..."} }
+
+/* THE VERDICT — HERO SECTION */
+.verdict-hero {
+  background: var(--paper-2);
+  border: 1px solid var(--ink);
+  padding: 40px 48px;
+  margin-bottom: 32px;
+  position: relative;
+  overflow: hidden;
+}
+.verdict-hero::before {
+  content: "";
+  position: absolute;
+  top: 0; left: 0; right: 0; height: 4px;
+  background: var(--muted);
+}
+.verdict-hero.good::before { background: var(--good); }
+.verdict-hero.caution::before { background: var(--warn); }
+.verdict-hero.avoid::before { background: var(--danger); }
+
+.verdict-grid {
+  display: grid;
+  grid-template-columns: 1fr 1.5fr;
+  gap: 48px;
+  align-items: start;
+}
+@media (max-width: 900px) { .verdict-grid { grid-template-columns: 1fr; } }
+
+.verdict-call {
+  text-align: center;
+  border-right: 1px solid var(--soft);
+  padding-right: 48px;
+}
+@media (max-width: 900px) { .verdict-call { border-right: none; padding-right: 0; border-bottom: 1px solid var(--soft); padding-bottom: 24px; } }
+
+.verdict-label {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.25em;
+  color: var(--muted);
+  margin-bottom: 12px;
+}
+.verdict-action {
+  font-family: 'Cormorant Garamond', serif;
+  font-weight: 600;
+  font-size: 68px;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  margin-bottom: 4px;
+}
+.verdict-action.good { color: var(--good); }
+.verdict-action.caution { color: var(--warn); }
+.verdict-action.avoid { color: var(--danger); }
+.verdict-action.neutral { color: var(--muted); }
+
+.verdict-confidence {
+  font-family: 'Cormorant Garamond', serif;
+  font-style: italic;
+  font-size: 20px;
+  color: var(--muted);
+  margin-bottom: 20px;
+}
+
+.conviction-bar {
+  display: flex;
+  height: 8px;
+  background: var(--soft);
+  margin-bottom: 8px;
+}
+.conviction-bar-fill {
+  background: var(--ink);
+  transition: width 0.4s;
+}
+.conviction-scale {
+  display: flex;
+  justify-content: space-between;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+.advisor-reasoning {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 17px;
+  line-height: 1.55;
+}
+.advisor-reasoning h3 {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  color: var(--muted);
+  margin-bottom: 12px;
+  font-weight: 500;
+}
+.advisor-points { list-style: none; }
+.advisor-points li {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--soft);
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 12px;
+  align-items: start;
+}
+.advisor-points li:last-child { border-bottom: none; }
+.advisor-points .icon {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 6px;
+  color: var(--paper);
+  background: var(--muted);
+  min-width: 56px;
+  text-align: center;
+  letter-spacing: 0.05em;
+}
+.advisor-points .icon.pro { background: var(--good); }
+.advisor-points .icon.con { background: var(--danger); }
+.advisor-points .icon.warn { background: var(--warn); }
+.advisor-points .icon.note { background: var(--muted); }
+
+/* TRADE PLAN */
+.trade-plan {
+  margin-top: 28px;
+  padding-top: 24px;
+  border-top: 1px dashed var(--ink);
+}
+.trade-plan-title {
+  font-family: 'Cormorant Garamond', serif;
+  font-style: italic;
+  font-size: 22px;
+  margin-bottom: 16px;
+}
+.plan-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1px;
+  background: var(--ink);
+  border: 1px solid var(--ink);
+}
+@media (max-width: 700px) { .plan-grid { grid-template-columns: 1fr 1fr; } }
+.plan-cell {
+  background: var(--paper);
+  padding: 14px 16px;
+}
+.plan-label {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+.plan-value {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.plan-value.pos { color: var(--good); }
+
+/* INVALIDATIONS */
+.invalidations {
+  margin-top: 28px;
+  padding-top: 24px;
+  border-top: 1px dashed var(--ink);
+}
+.invalidation-list { list-style: none; padding: 0; }
+.invalidation-list li {
+  padding: 12px 16px 12px 44px;
+  background: var(--paper);
+  border-left: 3px solid var(--warn);
+  margin-bottom: 8px;
+  font-family: 'IBM Plex Sans', sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  position: relative;
+}
+.invalidation-list li::before {
+  content: "⚠";
+  position: absolute;
+  left: 16px;
+  top: 11px;
+  color: var(--warn);
+  font-size: 16px;
+}
+
+/* BACKTEST CARD */
+.bt-headline {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 16px;
+  padding: 16px;
+  background: var(--paper);
+  border: 1px solid var(--soft);
+}
+.bt-headline-item { text-align: center; }
+.bt-vs {
+  font-family: 'Cormorant Garamond', serif;
+  font-style: italic;
+  font-size: 14px;
+  color: var(--muted);
+  text-align: center;
+  padding: 4px 0;
+}
+.bt-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1px;
+  background: var(--soft);
+  margin-bottom: 14px;
+}
+.bt-stat {
+  padding: 10px;
+  background: var(--paper);
+  text-align: center;
+}
+.bt-stat-label {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+.bt-stat-val {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 20px;
+  font-weight: 600;
+  margin-top: 4px;
+}
+.bt-stat-val.pos { color: var(--good); }
+.bt-stat-val.neg { color: var(--danger); }
+.bt-verdict {
+  padding: 12px 16px;
+  background: var(--paper);
+  border-left: 3px solid;
+  font-family: 'Cormorant Garamond', serif;
+  font-style: italic;
+  font-size: 16px;
+}
+.bt-verdict.pos { border-color: var(--good); }
+.bt-verdict.neg { border-color: var(--danger); }
+.bt-verdict.neutral { border-color: var(--muted); }
+
+/* HISTORICAL MATCH CARD */
+.hm-display {
+  text-align: center;
+  padding: 20px;
+  background: var(--paper);
+  margin-bottom: 16px;
+}
+.hm-winrate {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 48px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+.hm-winrate.pos { color: var(--good); }
+.hm-winrate.neg { color: var(--danger); }
+.hm-winrate.neu { color: var(--muted); }
+.hm-winrate em {
+  font-style: italic;
+  font-weight: 400;
+  font-size: 22px;
+  color: var(--muted);
+}
+.hm-subtitle {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  color: var(--muted);
+  margin-top: 10px;
+}
+.hm-metrics {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 1px;
+  background: var(--soft);
+  margin-bottom: 14px;
+}
+.hm-metric {
+  padding: 10px;
+  background: var(--paper);
+  text-align: center;
+}
+
+/* CATEGORY CONFLUENCE CHIPS */
+.confluence-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.confluence-chip {
+  padding: 10px 12px;
+  background: var(--paper);
+  border: 1px solid var(--soft);
+  text-align: center;
+}
+.confluence-chip.bull { border-color: var(--good); background: rgba(45,74,45,0.04); }
+.confluence-chip.bear { border-color: var(--danger); background: rgba(122,31,26,0.04); }
+.confluence-chip.mixed { border-color: var(--muted); }
+.confluence-cat {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  margin-bottom: 4px;
+}
+.confluence-signal {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 18px;
+  font-weight: 600;
+  font-style: italic;
+}
+.confluence-signal.bull { color: var(--good); }
+.confluence-signal.bear { color: var(--danger); }
+.confluence-signal.mixed { color: var(--muted); }
+.plan-value.neg { color: var(--danger); }
+
+/* FUNDAMENTALS CARD */
+.fund-header {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 16px;
+  padding: 20px 24px;
+  background: var(--paper-2);
+  border: 1px solid var(--ink);
+  margin-bottom: 1px;
+  align-items: center;
+}
+.fund-name {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 28px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.1;
+}
+.fund-industry {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  margin-top: 4px;
+}
+.fund-mcap {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 12px;
+  color: var(--muted);
+  text-align: right;
+}
+.fund-mcap-val {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--ink);
+  display: block;
+}
+
+.fund-scorebar {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1px;
+  background: var(--ink);
+  border: 1px solid var(--ink);
+  border-top: none;
+  margin-bottom: 24px;
+}
+.fund-score-cell {
+  padding: 18px 20px;
+  background: var(--paper);
+  text-align: center;
+}
+.fund-score-label {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  margin-bottom: 8px;
+}
+.fund-score-ring {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 40px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+.fund-score-ring em {
+  font-size: 16px;
+  font-style: italic;
+  font-weight: 400;
+  color: var(--muted);
+}
+.fund-score-ring.high { color: var(--good); }
+.fund-score-ring.mid { color: var(--warn); }
+.fund-score-ring.low { color: var(--danger); }
+.fund-score-note {
+  font-family: 'Cormorant Garamond', serif;
+  font-style: italic;
+  font-size: 13px;
+  color: var(--muted);
+  margin-top: 6px;
+  line-height: 1.4;
+}
+
+.fund-score-breakdown {
+  list-style: none;
+  padding: 0;
+  margin-top: 14px;
+  text-align: left;
+  border-top: 1px solid var(--soft);
+}
+.fund-eval-row {
+  display: grid;
+  grid-template-columns: auto auto auto 1fr;
+  gap: 8px;
+  padding: 8px 4px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  border-bottom: 1px solid var(--soft);
+  align-items: center;
+}
+.fund-eval-row:last-child { border-bottom: none; }
+.fund-eval-metric { color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; font-size: 9px; }
+.fund-eval-value { color: var(--ink); font-weight: 600; font-size: 11px; }
+.fund-eval-impact {
+  font-weight: 700;
+  font-size: 10px;
+  padding: 2px 6px;
+  border-radius: 2px;
+  min-width: 28px;
+  text-align: center;
+}
+.fund-eval-row.positive .fund-eval-impact { background: var(--good); color: var(--paper); }
+.fund-eval-row.negative .fund-eval-impact { background: var(--danger); color: var(--paper); }
+.fund-eval-row.neutral .fund-eval-impact { background: var(--soft); color: var(--muted); }
+.fund-eval-verdict {
+  font-family: 'Cormorant Garamond', serif;
+  font-style: italic;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.3;
+}
+
+.fund-contrarian {
+  padding: 16px 20px;
+  margin-bottom: 24px;
+  background: var(--paper);
+  border-left: 4px solid;
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 17px;
+  font-style: italic;
+  line-height: 1.5;
+}
+.fund-contrarian.opportunity { border-color: var(--good); background: rgba(45,74,45,0.04); }
+.fund-contrarian.trap { border-color: var(--danger); background: rgba(122,31,26,0.04); }
+.fund-contrarian.neutral { border-color: var(--muted); }
+.fund-contrarian-label {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  color: var(--muted);
+  font-style: normal;
+  margin-bottom: 6px;
+  display: block;
+}
+
+.fund-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1px;
+  background: var(--soft);
+  margin-bottom: 20px;
+  border: 1px solid var(--soft);
+}
+@media (max-width: 700px) { .fund-metrics { grid-template-columns: repeat(2, 1fr); } }
+.fund-metric {
+  padding: 14px 16px;
+  background: var(--paper);
+  text-align: center;
+}
+.fund-metric-label {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  margin-bottom: 6px;
+}
+.fund-metric-val {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.fund-metric-val.pos { color: var(--good); }
+.fund-metric-val.neg { color: var(--danger); }
+.fund-metric-val.mute { color: var(--muted); }
+
+/* 52-week range bar */
+.fund-range-wrap {
+  padding: 16px 20px;
+  background: var(--paper);
+  border: 1px solid var(--soft);
+  margin-bottom: 20px;
+}
+.fund-range-title {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  margin-bottom: 12px;
+}
+.fund-range-bar {
+  position: relative;
+  height: 6px;
+  background: linear-gradient(to right, var(--danger), var(--warn), var(--good));
+  border-radius: 3px;
+  margin: 24px 8px 12px;
+}
+.fund-range-marker {
+  position: absolute;
+  top: -8px;
+  width: 2px;
+  height: 22px;
+  background: var(--ink);
+}
+.fund-range-marker::after {
+  content: attr(data-label);
+  position: absolute;
+  top: -20px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  color: var(--ink);
+  white-space: nowrap;
+  font-weight: 600;
+}
+.fund-range-ends {
+  display: flex;
+  justify-content: space-between;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  color: var(--muted);
+}
+
+/* Analyst consensus bar */
+.fund-analyst {
+  padding: 16px 20px;
+  background: var(--paper);
+  border: 1px solid var(--soft);
+}
+.fund-analyst-bar {
+  display: flex;
+  height: 14px;
+  border-radius: 2px;
+  overflow: hidden;
+  margin: 10px 0;
+  background: var(--soft);
+}
+.fund-analyst-buy { background: var(--good); }
+.fund-analyst-hold { background: var(--muted); }
+.fund-analyst-sell { background: var(--danger); }
+.fund-analyst-legend {
+  display: flex;
+  justify-content: space-between;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  color: var(--muted);
+}
+.fund-analyst-target {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--soft);
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 14px;
+  font-style: italic;
+  color: var(--muted);
+}
+
+/* Warning for missing data */
+.fund-nodata {
+  padding: 40px 24px;
+  text-align: center;
+  background: var(--paper);
+  border: 1px dashed var(--muted);
+  font-family: 'Cormorant Garamond', serif;
+  font-style: italic;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+/* SECTION HEADERS */
+.section {
+  margin-bottom: 32px;
+}
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 16px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--ink);
+}
+.section-title {
+  font-family: 'Cormorant Garamond', serif;
+  font-weight: 600;
+  font-size: 28px;
+  letter-spacing: -0.01em;
+}
+.section-title em { font-style: italic; font-weight: 400; color: var(--oxblood); }
+.section-sub {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  color: var(--muted);
+}
+
+/* TIMEFRAME GRID */
+.tf-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+}
+@media (max-width: 900px) { .tf-grid { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 500px) { .tf-grid { grid-template-columns: 1fr; } }
+
+.tf-card {
+  background: var(--paper-2);
+  border: 1px solid var(--ink);
+  padding: 20px;
+}
+.tf-name {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+.tf-trend {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  margin-bottom: 14px;
+}
+.tf-trend.up { color: var(--good); }
+.tf-trend.down { color: var(--danger); }
+.tf-trend.side { color: var(--muted); }
+.tf-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 6px 0;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  border-bottom: 1px solid var(--soft);
+}
+.tf-row:last-child { border: none; }
+.tf-row-label { color: var(--muted); }
+.tf-row-val { font-weight: 600; }
+
+/* TWO COLUMN */
+.two-col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+}
+@media (max-width: 900px) { .two-col { grid-template-columns: 1fr; } }
+
+.card {
+  background: var(--paper-2);
+  border: 1px solid var(--ink);
+  padding: 24px;
+}
+.card h3 {
+  font-family: 'Cormorant Garamond', serif;
+  font-weight: 600;
+  font-size: 22px;
+  margin-bottom: 4px;
+}
+.card .subhead {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  color: var(--muted);
+  margin-bottom: 20px;
+}
+
+/* INDICATOR ROWS */
+.ind-row {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--soft);
+  align-items: center;
+}
+.ind-row:last-child { border: none; }
+.ind-name { font-weight: 500; font-size: 14px; }
+.ind-desc { font-family: 'IBM Plex Mono', monospace; font-size: 10px; color: var(--muted); }
+.ind-val { font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: var(--muted); }
+.badge {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  font-weight: 600;
+  padding: 3px 8px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  min-width: 52px;
+  text-align: center;
+  border: 1px solid;
+}
+.badge.buy, .badge.bull, .badge.up { color: var(--good); border-color: var(--good); }
+.badge.sell, .badge.bear, .badge.down { color: var(--danger); border-color: var(--danger); }
+.badge.hold, .badge.neutral, .badge.side { color: var(--muted); border-color: var(--muted); }
+.badge.warn { color: var(--warn); border-color: var(--warn); }
+
+/* CHART */
+.chart-wrap {
+  background: var(--paper-2);
+  border: 1px solid var(--ink);
+  padding: 24px;
+  margin-bottom: 32px;
+}
+.chart-container { position: relative; height: 420px; }
+
+/* TIMEFRAME TABS */
+.tf-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0;
+  margin-bottom: 20px;
+  border: 1px solid var(--ink);
+  background: var(--paper);
+  width: fit-content;
+  max-width: 100%;
+}
+.tf-tab {
+  padding: 9px 18px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  background: var(--paper);
+  color: var(--ink);
+  border: none;
+  border-right: 1px solid var(--ink);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.tf-tab:last-child { border-right: none; }
+.tf-tab:hover:not(.active):not(:disabled) { background: var(--paper-2); color: var(--gold); }
+.tf-tab.active { background: var(--ink); color: var(--paper); }
+.tf-tab.active.bull-active { background: var(--good); }
+.tf-tab.active.bear-active { background: var(--danger); }
+.tf-tab:disabled { opacity: 0.35; cursor: not-allowed; }
+.tf-tab .tf-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  margin-left: 6px;
+  vertical-align: middle;
+  background: var(--muted);
+}
+.tf-tab .tf-dot.bull { background: var(--good); }
+.tf-tab .tf-dot.bear { background: var(--danger); }
+.tf-tab.active .tf-dot { background: var(--paper); }
+
+/* TIMEFRAME BIAS CHIP */
+.tf-bias {
+  display: inline-block;
+  padding: 3px 12px;
+  margin-left: 12px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  vertical-align: middle;
+}
+.tf-bias.bull { background: var(--good); color: var(--paper); }
+.tf-bias.bear { background: var(--danger); color: var(--paper); }
+.tf-bias.neutral { background: var(--muted); color: var(--paper); }
+
+/* PATTERN SUMMARY STRIP */
+.pattern-summary {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 1px;
+  background: var(--ink);
+  border: 1px solid var(--ink);
+  margin-bottom: 14px;
+}
+.pattern-summary-cell {
+  background: var(--paper);
+  padding: 12px 10px;
+  text-align: center;
+}
+.pattern-summary-count {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+.pattern-summary-count.bull { color: var(--good); }
+.pattern-summary-count.bear { color: var(--danger); }
+.pattern-summary-count.neutral { color: var(--muted); }
+.pattern-summary-label {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  color: var(--muted);
+  margin-top: 6px;
+}
+
+/* MARKET STRUCTURE CARD */
+.structure-hero {
+  padding: 18px 22px;
+  background: var(--paper);
+  border-left: 3px solid var(--muted);
+  margin-bottom: 14px;
+}
+.structure-hero.bull { border-color: var(--good); background: rgba(45, 74, 45, 0.04); }
+.structure-hero.bear { border-color: var(--danger); background: rgba(122, 31, 26, 0.04); }
+.structure-hero.neutral { border-color: var(--warn); background: rgba(168, 111, 28, 0.04); }
+.structure-label {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+.structure-name {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.1;
+  margin-bottom: 6px;
+}
+.structure-name.bull { color: var(--good); }
+.structure-name.bear { color: var(--danger); }
+.structure-name.neutral { color: var(--warn); }
+.structure-desc {
+  font-family: 'Cormorant Garamond', serif;
+  font-style: italic;
+  font-size: 15px;
+  color: var(--ink);
+  line-height: 1.5;
+}
+
+/* CHART PATTERNS LIST */
+.chart-pattern-item {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 14px;
+  padding: 14px 16px;
+  background: var(--paper);
+  border-left: 3px solid var(--muted);
+  margin-bottom: 8px;
+  align-items: start;
+}
+.chart-pattern-item.bull { border-color: var(--good); }
+.chart-pattern-item.bear { border-color: var(--danger); }
+.chart-pattern-name {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 17px;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+.chart-pattern-desc {
+  font-size: 13px;
+  color: var(--ink);
+  line-height: 1.45;
+  margin-bottom: 4px;
+}
+.chart-pattern-meta {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  color: var(--muted);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* EXPANDABLE INDICATOR ROW — click to see explanation */
+.ind-row {
+  cursor: pointer;
+  position: relative;
+  transition: background 0.15s;
+}
+.ind-row:hover { background: rgba(26, 22, 17, 0.02); }
+.ind-row .ind-name::after {
+  content: " ⓘ";
+  font-size: 10px;
+  color: var(--muted);
+  opacity: 0.5;
+  transition: opacity 0.15s;
+}
+.ind-row:hover .ind-name::after { opacity: 1; color: var(--gold); }
+.ind-explainer {
+  grid-column: 1 / -1;
+  padding: 14px 16px 4px;
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 14px;
+  font-style: italic;
+  line-height: 1.55;
+  color: var(--ink);
+  border-top: 1px dashed var(--soft);
+  margin-top: 10px;
+  animation: fadeIn 0.2s ease-out;
+}
+.ind-explainer strong { font-weight: 600; font-style: normal; }
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(-4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* S/R LEVELS */
+.sr-list { display: flex; flex-direction: column; gap: 8px; }
+.sr-level {
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  gap: 12px;
+  padding: 10px 12px;
+  align-items: center;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 12px;
+  background: var(--paper);
+  border-left: 3px solid;
+}
+.sr-level.res { border-color: var(--danger); }
+.sr-level.sup { border-color: var(--good); }
+.sr-level.current { background: var(--ink); color: var(--paper); border-color: var(--gold); }
+.sr-level .type { font-weight: 600; font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em; }
+.sr-level .price { font-size: 14px; font-weight: 600; }
+.sr-level .dist { color: var(--muted); font-size: 10px; }
+.sr-level.current .dist { color: var(--paper); opacity: 0.7; }
+.sr-level .strength { font-size: 10px; color: var(--muted); }
+.sr-level.current .strength { color: var(--gold); }
+
+/* REGIME INDICATOR */
+.regime-display {
+  text-align: center;
+  padding: 24px;
+  background: var(--paper);
+  border: 1px solid var(--soft);
+  margin-bottom: 16px;
+}
+.regime-name {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 32px;
+  font-weight: 600;
+  font-style: italic;
+  margin-bottom: 4px;
+}
+.regime-desc {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+}
+.regime-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 1px;
+  background: var(--soft);
+}
+.regime-stat {
+  padding: 12px;
+  background: var(--paper);
+  text-align: center;
+}
+.regime-stat-label { font-family: 'IBM Plex Mono', monospace; font-size: 9px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.12em; margin-bottom: 4px; }
+.regime-stat-val { font-family: 'Cormorant Garamond', serif; font-size: 20px; font-weight: 600; }
+
+/* MONTE CARLO */
+.mc-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-top: 16px;
+}
+.mc-stat {
+  padding: 12px;
+  background: var(--paper);
+  border: 1px solid var(--soft);
+}
+.mc-stat-label { font-family: 'IBM Plex Mono', monospace; font-size: 9px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.12em; }
+.mc-stat-val { font-family: 'Cormorant Garamond', serif; font-size: 24px; font-weight: 600; margin-top: 4px; }
+.mc-stat-val.pos { color: var(--good); }
+.mc-stat-val.neg { color: var(--danger); }
+
+/* NEWS */
+.news-list { display: flex; flex-direction: column; gap: 12px; }
+.news-item {
+  padding: 14px 16px;
+  background: var(--paper);
+  border-left: 3px solid var(--muted);
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 12px;
+  align-items: start;
+}
+.news-item.pos { border-color: var(--good); }
+.news-item.neg { border-color: var(--danger); }
+.news-item.neu { border-color: var(--muted); }
+.news-title { font-size: 14px; line-height: 1.4; margin-bottom: 4px; }
+.news-title a { color: var(--ink); text-decoration: none; border-bottom: 1px solid transparent; }
+.news-title a:hover { border-color: var(--ink); }
+.news-meta { font-family: 'IBM Plex Mono', monospace; font-size: 10px; color: var(--muted); }
+.news-score {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  padding: 3px 8px;
+  border: 1px solid;
+  font-weight: 600;
+}
+
+.sentiment-summary {
+  padding: 16px;
+  background: var(--paper);
+  margin-bottom: 16px;
+  border: 1px solid var(--soft);
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 16px;
+  align-items: center;
+}
+.sentiment-label { font-family: 'IBM Plex Mono', monospace; font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.15em; margin-bottom: 6px; }
+.sentiment-value { font-family: 'Cormorant Garamond', serif; font-size: 28px; font-weight: 600; font-style: italic; }
+
+/* CANDLESTICK PATTERNS */
+.pattern-list { display: flex; flex-direction: column; gap: 8px; }
+.pattern-item {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 12px;
+  padding: 10px 12px;
+  background: var(--paper);
+  align-items: center;
+  border: 1px solid var(--soft);
+}
+.pattern-name { font-weight: 500; }
+.pattern-desc { font-family: 'IBM Plex Mono', monospace; font-size: 10px; color: var(--muted); }
+
+/* FOOTER */
+.footer {
+  margin-top: 60px;
+  padding: 32px;
+  border-top: 3px double var(--ink);
+  font-family: 'Cormorant Garamond', serif;
+  font-style: italic;
+  font-size: 16px;
+  color: var(--muted);
+  line-height: 1.65;
+  text-align: center;
+}
+.footer strong { color: var(--ink); font-style: normal; font-weight: 600; }
+
+.hidden { display: none !important; }
+
+/* helper */
+.muted { color: var(--muted); }
+.small { font-size: 12px; }
+</style>
+</head>
+<body>
+
+<header class="masthead">
+  <h1>Prudence<em>.</em></h1>
+  <div class="tagline">A risk-first market analyzer that thinks before it speaks</div>
+  <div class="credo">Losses avoided · Discipline enforced · Certainty refused</div>
+</header>
+
+<div class="disclaimer">
+  <span>◆</span> Educational tool only. Not financial advice. The best trade is often no trade. <span>◆</span>
+</div>
+
+<main class="container">
+
+  <!-- CONTROLS -->
+  <section class="controls">
+    <div class="field">
+      <label>Ticker</label>
+      <input type="text" id="ticker" value="SPY" placeholder="AAPL, SPY, MSFT..." autocomplete="off">
+    </div>
+    <div class="field">
+      <label>Intraday Interval</label>
+      <select id="interval">
+        <option value="1min">1 min</option>
+        <option value="5min">5 min</option>
+        <option value="15min" selected>15 min</option>
+        <option value="30min">30 min</option>
+        <option value="60min">60 min</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Account Size (USD)</label>
+      <input type="number" id="accountSize" value="10000" min="100">
+    </div>
+    <div class="field">
+      <label>Risk Per Trade (%)</label>
+      <input type="number" id="riskPct" value="1.0" min="0.1" max="5" step="0.1">
+    </div>
+    <div class="field">
+      <label>Data Source</label>
+      <select id="source">
+        <option value="demo" selected>Demo (synthetic — no key needed)</option>
+        <option value="twelvedata">Twelve Data (recommended for live)</option>
+        <option value="finnhub">Finnhub (candles now premium)</option>
+        <option value="alphavantage">Alpha Vantage (daily only on free)</option>
+      </select>
+    </div>
+    <button class="btn" id="runBtn">Analyze</button>
+  </section>
+
+  <section class="api-keys">
+    <div class="field">
+      <label>Twelve Data Key (recommended — price)</label>
+      <input type="password" id="twelveKey" placeholder="Free at twelvedata.com">
+    </div>
+    <div class="field">
+      <label>Finnhub Key (news only — free)</label>
+      <input type="password" id="finnhubKey" placeholder="Free at finnhub.io">
+    </div>
+    <div class="field">
+      <label>Alpha Vantage Key (daily/weekly only)</label>
+      <input type="password" id="avKey" placeholder="Free at alphavantage.co">
+    </div>
+    <div class="field">
+      <label>News Mode</label>
+      <select id="newsMode">
+        <option value="demo">Demo headlines</option>
+        <option value="finnhub">Finnhub (live)</option>
+        <option value="skip">Skip news</option>
+      </select>
+    </div>
+  </section>
+
+  <div id="errorBox"></div>
+  <div id="loadingBox"></div>
+
+  <div id="results" class="hidden">
+
+    <!-- THE VERDICT -->
+    <section class="verdict-hero" id="verdictHero">
+      <div class="verdict-grid">
+        <div class="verdict-call">
+          <div class="verdict-label">The Advisor's Call</div>
+          <div class="verdict-action neutral" id="verdictAction">—</div>
+          <div class="verdict-confidence" id="verdictConfidence">awaiting analysis</div>
+          <div class="conviction-bar"><div class="conviction-bar-fill" id="convictionFill" style="width:0%"></div></div>
+          <div class="conviction-scale">
+            <span>No conviction</span>
+            <span>High conviction</span>
+          </div>
+        </div>
+        <div class="advisor-reasoning">
+          <h3>Reasoning</h3>
+          <ul class="advisor-points" id="advisorPoints"></ul>
+        </div>
+      </div>
+
+      <div class="trade-plan" id="confluenceBlock" style="margin-top: 24px; padding-top: 20px;">
+        <div class="trade-plan-title" style="margin-bottom: 10px;">Category confluence <span class="small muted" style="font-style: normal; font-family: 'IBM Plex Mono', monospace; font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase;">— agreement across independent categories matters more than within one</span></div>
+        <div class="confluence-row" id="confluenceRow"></div>
+      </div>
+
+      <div class="trade-plan hidden" id="tradePlan">
+        <div class="trade-plan-title">If you take this trade — the disciplined plan</div>
+        <div class="plan-grid">
+          <div class="plan-cell">
+            <div class="plan-label">Entry</div>
+            <div class="plan-value" id="planEntry">—</div>
+          </div>
+          <div class="plan-cell">
+            <div class="plan-label">Stop Loss</div>
+            <div class="plan-value neg" id="planStop">—</div>
+          </div>
+          <div class="plan-cell">
+            <div class="plan-label">Target (2R)</div>
+            <div class="plan-value pos" id="planTarget">—</div>
+          </div>
+          <div class="plan-cell">
+            <div class="plan-label">Position Size</div>
+            <div class="plan-value" id="planSize">—</div>
+          </div>
+        </div>
+        <p class="small muted" style="margin-top:12px; font-style:italic;" id="planNote"></p>
+      </div>
+
+      <div class="invalidations hidden" id="invalidationsBlock">
+        <div class="trade-plan-title" style="margin-top: 24px;">What would change the advisor's mind</div>
+        <p class="small muted" style="margin-bottom: 12px; font-style: italic;">The setup is invalidated if any of the following occurs. Watch these conditions; don't anchor on the original thesis.</p>
+        <ul class="invalidation-list" id="invalidationList"></ul>
+      </div>
+    </section>
+
+    <!-- MULTI-TIMEFRAME -->
+    <section class="section">
+      <div class="section-header">
+        <div class="section-title">Multi-timeframe <em>confluence</em></div>
+        <div class="section-sub">Trend alignment across horizons</div>
+      </div>
+      <div class="tf-grid" id="tfGrid"></div>
+    </section>
+
+    <!-- CHART -->
+    <section class="chart-wrap">
+      <div class="section-header" style="border: none; padding: 0; margin-bottom: 16px;">
+        <div class="section-title">Price <em>action</em> <span id="tfBias" class="tf-bias neutral" style="display:none;">—</span></div>
+        <div class="section-sub" id="chartSub">Switch timeframes below to scan for bullish / bearish patterns at each horizon</div>
+      </div>
+      <div class="tf-tabs" id="tfTabs"></div>
+      <div class="chart-container"><canvas id="chart"></canvas></div>
+    </section>
+
+    <!-- CHART STRUCTURE & MULTI-BAR PATTERNS -->
+    <section class="section" style="margin-bottom: 32px;">
+      <div class="section-header">
+        <div class="section-title">Chart structure &amp; <em>patterns</em></div>
+        <div class="section-sub" id="structureSub">Market structure, divergences, and classic multi-bar formations on the selected timeframe</div>
+      </div>
+      <div class="two-col">
+        <div class="card">
+          <h3>Market structure</h3>
+          <div class="subhead">Higher highs &amp; higher lows (Dow theory)</div>
+          <div id="structureBox"></div>
+        </div>
+        <div class="card">
+          <h3>Chart patterns</h3>
+          <div class="subhead">Divergences · H&amp;S · Double tops/bottoms · MA crosses</div>
+          <div id="chartPatternList"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- INDICATOR PANELS -->
+    <div class="two-col" style="margin-bottom: 32px;">
+      <div class="card">
+        <h3>Technical indicators</h3>
+        <div class="subhead" id="indicatorSub">Daily timeframe · individual readings</div>
+        <div id="indicatorList"></div>
+      </div>
+      <div class="card">
+        <h3>Candlestick patterns</h3>
+        <div class="subhead" id="patternSub">Recent formations · last 10 bars</div>
+        <div class="pattern-summary" id="patternSummary"></div>
+        <div class="pattern-list" id="patternList"></div>
+      </div>
+    </div>
+
+    <!-- SUPPORT/RESISTANCE AND REGIME -->
+    <div class="two-col" style="margin-bottom: 32px;">
+      <div class="card">
+        <h3>Support &amp; resistance</h3>
+        <div class="subhead">Swing-based levels · ranked by strength</div>
+        <div class="sr-list" id="srList"></div>
+      </div>
+      <div class="card">
+        <h3>Volatility regime</h3>
+        <div class="subhead">What kind of market are we in right now?</div>
+        <div class="regime-display">
+          <div class="regime-name" id="regimeName">—</div>
+          <div class="regime-desc" id="regimeDesc">—</div>
+        </div>
+        <div class="regime-stats">
+          <div class="regime-stat">
+            <div class="regime-stat-label">ATR (14)</div>
+            <div class="regime-stat-val" id="regimeATR">—</div>
+          </div>
+          <div class="regime-stat">
+            <div class="regime-stat-label">ATR %</div>
+            <div class="regime-stat-val" id="regimeATRpct">—</div>
+          </div>
+          <div class="regime-stat">
+            <div class="regime-stat-label">ADX</div>
+            <div class="regime-stat-val" id="regimeADX">—</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CORRELATION AND MONTE CARLO -->
+    <div class="two-col" style="margin-bottom: 32px;">
+      <div class="card">
+        <h3>Market correlation</h3>
+        <div class="subhead">Relationship to SPY · 60-day returns</div>
+        <div id="correlationBox"></div>
+      </div>
+      <div class="card">
+        <h3>Monte Carlo risk simulation</h3>
+        <div class="subhead">1,000 paths · 20 days forward · based on observed return distribution</div>
+        <div id="mcBox"></div>
+      </div>
+    </div>
+
+    <!-- BACKTEST & HISTORICAL MATCH -->
+    <div class="two-col" style="margin-bottom: 32px;">
+      <div class="card">
+        <h3>Strategy <em style="font-style: italic; color: var(--oxblood);">reality check</em></h3>
+        <div class="subhead">Walk-forward backtest on this ticker vs buy-and-hold</div>
+        <div id="backtestBox"></div>
+      </div>
+      <div class="card">
+        <h3>Historical analog</h3>
+        <div class="subhead">What happened when conditions looked like this before?</div>
+        <div id="histMatchBox"></div>
+      </div>
+    </div>
+
+    <!-- FUNDAMENTALS -->
+    <section class="section" id="fundamentalsSection">
+      <div class="section-header">
+        <div class="section-title">Fundamentals &amp; <em>value</em></div>
+        <div class="section-sub">The business beneath the chart</div>
+      </div>
+      <div id="fundamentalsBox"></div>
+    </section>
+
+    <!-- NEWS -->
+    <section class="section" id="newsSection">
+      <div class="section-header">
+        <div class="section-title">News &amp; <em>sentiment</em></div>
+        <div class="section-sub">Keyword-scored · not a substitute for reading</div>
+      </div>
+      <div class="sentiment-summary">
+        <div>
+          <div class="sentiment-label">Aggregate tone</div>
+          <div class="sentiment-value" id="sentimentValue">—</div>
+        </div>
+        <div class="badge" id="sentimentBadge" style="font-size:12px; padding:8px 14px;">NEUTRAL</div>
+      </div>
+      <div class="news-list" id="newsList"></div>
+    </section>
+
+  </div>
+
+  <div class="footer">
+    <strong>What this tool is, and isn't.</strong><br>
+    It is a disciplined second opinion — a structured way to check your instincts against data before risking capital. It computes well-understood indicators, flags risk, enforces stop-loss thinking, and refuses to project false confidence.<br><br>
+    It is not a prediction machine. No tool is. Markets are reflexive and partly random; even a perfect read of conditions guarantees nothing about the next hour, day, or week. Sentiment scoring is keyword-based, not deep NLP. Backtests and Monte Carlo projections describe the past, not the future.<br><br>
+    The traders who survive long-term are the ones who lose small, let winners run, size positions modestly, and keep trading when losing streaks happen — because they know losing streaks are inevitable. That mindset matters more than any indicator on this page.
+  </div>
+
+</main>
+
+<script>
+/* ============================================================
+   PRUDENCE — Risk-First Analyzer
+   ============================================================ */
+
+// ---------- DATA FETCHING ----------
+
+async function fetchPriceData(ticker, interval, source, keys) {
+  if (source === 'demo') {
+    return {
+      intraday: generateSynthetic(ticker + '-i', 300, parseInt(interval) * 60000),
+      daily: generateSynthetic(ticker + '-d', 250, 86400000),
+      weekly: generateSynthetic(ticker + '-w', 100, 604800000),
+      spyDaily: generateSynthetic('SPY-d', 250, 86400000)
+    };
+  }
+  if (source === 'alphavantage') {
+    if (!keys.av) throw new Error('Alpha Vantage key required for live data.');
+    // Note: free tier no longer includes intraday for US stocks. Gracefully fall back.
+    let intraday;
+    try {
+      intraday = await fetchAV(ticker, 'TIME_SERIES_INTRADAY', keys.av, { interval, outputsize: 'compact' });
+    } catch (e) {
+      if (/premium|subscrib/i.test(e.message)) {
+        // Use daily as pseudo-intraday fallback
+        console.warn('Alpha Vantage intraday requires premium. Falling back to synthetic intraday.');
+        intraday = generateSynthetic(ticker + '-i', 300, parseInt(interval) * 60000);
+      } else throw e;
+    }
+    await sleep(13000);
+    const daily = await fetchAV(ticker, 'TIME_SERIES_DAILY', keys.av, { outputsize: 'compact' });
+    await sleep(13000);
+    const weekly = await fetchAV(ticker, 'TIME_SERIES_WEEKLY', keys.av, {});
+    let spyDaily = daily;
+    if (ticker.toUpperCase() !== 'SPY') {
+      await sleep(13000);
+      spyDaily = await fetchAV('SPY', 'TIME_SERIES_DAILY', keys.av, { outputsize: 'compact' });
+    }
+    return { intraday, daily, weekly, spyDaily };
+  }
+  if (source === 'finnhub') {
+    if (!keys.finnhub) throw new Error('Finnhub key required.');
+    const intradayRes = interval === '60min' ? '60' : interval === '30min' ? '30' : interval === '15min' ? '15' : '5';
+    const now = Math.floor(Date.now() / 1000);
+    const dayAgo = now - 5 * 86400;
+    const yearAgo = now - 250 * 86400;
+    const twoYearAgo = now - 500 * 86400;
+    const intraday = await fetchFinnhub(ticker, intradayRes, dayAgo, now, keys.finnhub);
+    const daily = await fetchFinnhub(ticker, 'D', yearAgo, now, keys.finnhub);
+    const weekly = await fetchFinnhub(ticker, 'W', twoYearAgo, now, keys.finnhub);
+    let spyDaily = daily;
+    if (ticker.toUpperCase() !== 'SPY') {
+      spyDaily = await fetchFinnhub('SPY', 'D', yearAgo, now, keys.finnhub);
+    }
+    return { intraday, daily, weekly, spyDaily };
+  }
+  if (source === 'twelvedata') {
+    if (!keys.twelve) throw new Error('Twelve Data key required.');
+    const tdInterval = interval === '60min' ? '1h' : interval === '30min' ? '30min' : interval === '15min' ? '15min' : '5min';
+    const intraday = await fetchTwelve(ticker, tdInterval, 300, keys.twelve);
+    const daily = await fetchTwelve(ticker, '1day', 250, keys.twelve);
+    const weekly = await fetchTwelve(ticker, '1week', 100, keys.twelve);
+    let spyDaily = daily;
+    if (ticker.toUpperCase() !== 'SPY') {
+      spyDaily = await fetchTwelve('SPY', '1day', 250, keys.twelve);
+    }
+    return { intraday, daily, weekly, spyDaily };
+  }
+  throw new Error('Unknown data source: ' + source);
+}
+
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+// Only treat "Information"/"Note" as an error if it actually mentions rate limits or premium
+function avIsError(j) {
+  const msg = j['Note'] || j['Information'] || '';
+  if (!msg) return null;
+  const m = msg.toLowerCase();
+  if (m.includes('rate limit') || m.includes('call frequency') || m.includes('requests per day') || m.includes('standard api')) {
+    return 'Alpha Vantage daily rate limit (25/day) reached. Switch to Finnhub or Twelve Data for more calls.';
+  }
+  if (m.includes('premium') || m.includes('subscribe')) {
+    return 'This endpoint is premium-only on Alpha Vantage free tier. Use Finnhub or Twelve Data instead.';
+  }
+  return null; // Informational message but not an error
+}
+
+async function fetchAV(symbol, fn, key, params) {
+  const qs = new URLSearchParams({ function: fn, symbol, apikey: key, ...params }).toString();
+  const res = await fetch(`https://www.alphavantage.co/query?${qs}`);
+  const j = await res.json();
+  const err = avIsError(j);
+  if (err) throw new Error(err);
+  if (j['Error Message']) throw new Error(`Invalid symbol or request: ${symbol}`);
+  const key2 = Object.keys(j).find(k => k.includes('Time Series'));
+  if (!key2) throw new Error(`No time series returned for ${symbol} (${fn}). ${j['Information'] || ''}`);
+  return Object.entries(j[key2]).map(([t, v]) => ({
+    time: new Date(t),
+    open: parseFloat(v['1. open']),
+    high: parseFloat(v['2. high']),
+    low: parseFloat(v['3. low']),
+    close: parseFloat(v['4. close']),
+    volume: parseFloat(v['5. volume'] || v['6. volume'] || 0)
+  })).sort((a, b) => a.time - b.time);
+}
+
+async function fetchFinnhub(symbol, resolution, from, to, token) {
+  const url = `https://finnhub.io/api/v1/stock/candle?symbol=${encodeURIComponent(symbol)}&resolution=${resolution}&from=${from}&to=${to}&token=${encodeURIComponent(token)}`;
+  const res = await fetch(url);
+  if (res.status === 401 || res.status === 403) {
+    throw new Error('Finnhub candle endpoint is now premium-only (as of 2024). Switch Data Source to "Twelve Data" for free intraday + daily + weekly candles. Finnhub still works for news.');
+  }
+  if (!res.ok) throw new Error(`Finnhub HTTP ${res.status}`);
+  const j = await res.json();
+  if (j.s === 'no_data') throw new Error(`Finnhub: no data for ${symbol} at resolution ${resolution}.`);
+  if (j.error) {
+    if (/access|premium|resource/i.test(j.error)) {
+      throw new Error('Finnhub candle endpoint is now premium-only. Switch Data Source to "Twelve Data" for free candles.');
+    }
+    throw new Error(`Finnhub: ${j.error}`);
+  }
+  if (!j.c || !j.c.length) throw new Error(`Finnhub: empty response for ${symbol}.`);
+  const bars = [];
+  for (let i = 0; i < j.c.length; i++) {
+    bars.push({
+      time: new Date(j.t[i] * 1000),
+      open: j.o[i], high: j.h[i], low: j.l[i], close: j.c[i],
+      volume: j.v[i]
+    });
+  }
+  return bars.sort((a, b) => a.time - b.time);
+}
+
+async function fetchTwelve(symbol, interval, outputsize, key) {
+  const url = `https://api.twelvedata.com/time_series?symbol=${encodeURIComponent(symbol)}&interval=${interval}&outputsize=${outputsize}&apikey=${encodeURIComponent(key)}`;
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`Twelve Data HTTP ${res.status}`);
+  const j = await res.json();
+  if (j.status === 'error') throw new Error(`Twelve Data: ${j.message || 'error'}`);
+  if (!j.values) throw new Error(`Twelve Data: no values returned for ${symbol}.`);
+  return j.values.map(v => ({
+    time: new Date(v.datetime),
+    open: parseFloat(v.open),
+    high: parseFloat(v.high),
+    low: parseFloat(v.low),
+    close: parseFloat(v.close),
+    volume: parseFloat(v.volume || 0)
+  })).sort((a, b) => a.time - b.time);
+}
+
+// ---------- FUNDAMENTALS FETCH ----------
+// Uses Finnhub free endpoints. Fails soft — if an endpoint is denied, we still return what we got.
+
+async function fetchFundamentals(ticker, token) {
+  if (!token) return null;
+  const base = 'https://finnhub.io/api/v1';
+  const safeFetch = async (url) => {
+    try {
+      const r = await fetch(url);
+      if (!r.ok) return null;
+      return await r.json();
+    } catch (e) { return null; }
+  };
+  const [profile, metrics, recs] = await Promise.all([
+    safeFetch(`${base}/stock/profile2?symbol=${encodeURIComponent(ticker)}&token=${encodeURIComponent(token)}`),
+    safeFetch(`${base}/stock/metric?symbol=${encodeURIComponent(ticker)}&metric=all&token=${encodeURIComponent(token)}`),
+    safeFetch(`${base}/stock/recommendation?symbol=${encodeURIComponent(ticker)}&token=${encodeURIComponent(token)}`)
+  ]);
+  if (!profile || !profile.name) return null;  // Symbol not found or all endpoints denied
+  return { profile, metrics: metrics?.metric || {}, recs: recs || [] };
+}
+
+// ---------- FUNDAMENTAL SCORING ----------
+// Produces a structured "value" analysis. The key insight: quality × drawdown = contrarian opportunity.
+
+function scoreFundamentals(fund, dailyBars) {
+  if (!fund) return null;
+  const m = fund.metrics || {};
+  const price = dailyBars[dailyBars.length - 1].close;
+
+  // Valuation (lower is cheaper for most metrics)
+  const pe = m['peBasicExclExtraTTM'] || m['peTTM'] || null;
+  const ps = m['psTTM'] || null;
+  const pb = m['pbQuarterly'] || m['pbAnnual'] || null;
+  const pe5Avg = m['peBasicExclExtraAnnual'] || null;  // rough historical comparison
+  const ps5Max = m['psTTM'] || null;  // we don't get a 5yr range; approximation
+
+  // Growth & quality
+  const revGrowthTTM = m['revenueGrowthTTMYoy'] || null;
+  const revGrowth5Y = m['revenueGrowth5Y'] || null;
+  const grossMargin = m['grossMarginTTM'] || null;
+  const operatingMargin = m['operatingMarginTTM'] || null;
+  const roe = m['roeTTM'] || null;
+  const roa = m['roaTTM'] || null;
+  const debtToEquity = m['totalDebt/totalEquityQuarterly'] || null;
+  const currentRatio = m['currentRatioQuarterly'] || null;
+
+  // Price context
+  const high52 = m['52WeekHigh'] || null;
+  const low52 = m['52WeekLow'] || null;
+  const drawdownFromHigh = high52 ? ((price - high52) / high52) * 100 : null;
+  const upFromLow = low52 ? ((price - low52) / low52) * 100 : null;
+
+  // Analyst consensus (most recent recommendation period)
+  let analystTotal = 0, analystBuy = 0, analystHold = 0, analystSell = 0;
+  if (fund.recs && fund.recs.length > 0) {
+    const latest = fund.recs[0];
+    analystBuy = (latest.buy || 0) + (latest.strongBuy || 0);
+    analystHold = latest.hold || 0;
+    analystSell = (latest.sell || 0) + (latest.strongSell || 0);
+    analystTotal = analystBuy + analystHold + analystSell;
+  }
+  const analystBullPct = analystTotal > 0 ? analystBuy / analystTotal : null;
+
+  // --- Quality score (0 to 10) — every input recorded with its contribution ---
+  let qualityScore = 5;
+  const qualityEval = [];  // every evaluated input, positive or neutral
+  const qualityReasons = [];  // headline reasons (for legacy compatibility)
+
+  // Revenue growth — calibrated by market cap (mega-caps can't grow like startups)
+  const isLargeCap = fund.profile.marketCapitalization && fund.profile.marketCapitalization > 100000; // >$100B
+  const strongGrowthThreshold = isLargeCap ? 12 : 20;
+  const decentGrowthThreshold = isLargeCap ? 7 : 10;
+  if (revGrowthTTM != null) {
+    if (revGrowthTTM > strongGrowthThreshold) {
+      qualityScore += 2;
+      qualityEval.push({ metric: 'Revenue growth', value: `${revGrowthTTM.toFixed(1)}%`, impact: '+2', verdict: `strong growth${isLargeCap ? ' for a mega-cap' : ''}` });
+      qualityReasons.push(`strong revenue growth (${revGrowthTTM.toFixed(1)}%)`);
+    } else if (revGrowthTTM > decentGrowthThreshold) {
+      qualityScore += 1;
+      qualityEval.push({ metric: 'Revenue growth', value: `${revGrowthTTM.toFixed(1)}%`, impact: '+1', verdict: `solid growth${isLargeCap ? ' at this scale' : ''}` });
+      qualityReasons.push(`solid revenue growth (${revGrowthTTM.toFixed(1)}%)`);
+    } else if (revGrowthTTM < 0) {
+      qualityScore -= 2;
+      qualityEval.push({ metric: 'Revenue growth', value: `${revGrowthTTM.toFixed(1)}%`, impact: '-2', verdict: 'revenue declining' });
+      qualityReasons.push(`revenue declining (${revGrowthTTM.toFixed(1)}%)`);
+    } else {
+      qualityEval.push({ metric: 'Revenue growth', value: `${revGrowthTTM.toFixed(1)}%`, impact: '0', verdict: 'sluggish but positive' });
+    }
+  } else {
+    qualityEval.push({ metric: 'Revenue growth', value: 'N/A', impact: '0', verdict: 'data not available' });
+  }
+
+  // Gross margin
+  if (grossMargin != null) {
+    if (grossMargin > 60) {
+      qualityScore += 1;
+      qualityEval.push({ metric: 'Gross margin', value: `${grossMargin.toFixed(0)}%`, impact: '+1', verdict: 'software-like margins — high pricing power' });
+      qualityReasons.push(`high gross margin (${grossMargin.toFixed(0)}%)`);
+    } else if (grossMargin > 35) {
+      qualityEval.push({ metric: 'Gross margin', value: `${grossMargin.toFixed(0)}%`, impact: '0', verdict: 'healthy margin' });
+    } else if (grossMargin < 20) {
+      qualityScore -= 1;
+      qualityEval.push({ metric: 'Gross margin', value: `${grossMargin.toFixed(0)}%`, impact: '-1', verdict: 'thin margin — commodity-like business' });
+      qualityReasons.push(`thin gross margin (${grossMargin.toFixed(0)}%)`);
+    } else {
+      qualityEval.push({ metric: 'Gross margin', value: `${grossMargin.toFixed(0)}%`, impact: '0', verdict: 'modest margin' });
+    }
+  }
+
+  // ROE
+  if (roe != null) {
+    if (roe > 20) {
+      qualityScore += 1;
+      qualityEval.push({ metric: 'Return on equity', value: `${roe.toFixed(1)}%`, impact: '+1', verdict: 'excellent capital efficiency' });
+      qualityReasons.push(`strong ROE (${roe.toFixed(1)}%)`);
+    } else if (roe > 10) {
+      qualityEval.push({ metric: 'Return on equity', value: `${roe.toFixed(1)}%`, impact: '0', verdict: 'solid returns on capital' });
+    } else if (roe < -10) {
+      qualityScore -= 1;
+      qualityEval.push({ metric: 'Return on equity', value: `${roe.toFixed(1)}%`, impact: '-1', verdict: 'destroying capital' });
+      qualityReasons.push(`negative ROE (${roe.toFixed(1)}%)`);
+    } else if (roe < 5 && roe > -10) {
+      qualityScore -= 0.5;
+      qualityEval.push({ metric: 'Return on equity', value: `${roe.toFixed(1)}%`, impact: '-0.5', verdict: 'weak returns on capital' });
+    } else {
+      qualityEval.push({ metric: 'Return on equity', value: `${roe.toFixed(1)}%`, impact: '0', verdict: 'modest returns' });
+    }
+  }
+
+  // Debt to equity
+  if (debtToEquity != null) {
+    if (debtToEquity > 300) {
+      qualityScore -= 1;
+      qualityEval.push({ metric: 'Debt / Equity', value: `${debtToEquity.toFixed(0)}%`, impact: '-1', verdict: 'high leverage — balance sheet risk' });
+      qualityReasons.push(`high debt/equity (${debtToEquity.toFixed(0)}%)`);
+    } else if (debtToEquity < 50) {
+      qualityEval.push({ metric: 'Debt / Equity', value: `${debtToEquity.toFixed(0)}%`, impact: '0', verdict: 'conservative balance sheet' });
+    } else {
+      qualityEval.push({ metric: 'Debt / Equity', value: `${debtToEquity.toFixed(0)}%`, impact: '0', verdict: 'moderate leverage' });
+    }
+  }
+
+  qualityScore = Math.max(0, Math.min(10, qualityScore));
+
+  // --- Valuation score (0 to 10) — same transparent treatment ---
+  let valuationScore = 5;
+  const valuationEval = [];
+  const valuationReasons = [];
+
+  if (pe != null) {
+    if (pe < 0) {
+      valuationScore -= 1;
+      valuationEval.push({ metric: 'P/E', value: 'negative', impact: '-1', verdict: 'unprofitable on GAAP basis' });
+      valuationReasons.push('no earnings (negative P/E)');
+    } else if (pe < 10) {
+      valuationScore += 2;
+      valuationEval.push({ metric: 'P/E', value: pe.toFixed(1), impact: '+2', verdict: 'very cheap on earnings' });
+      valuationReasons.push(`low P/E (${pe.toFixed(1)})`);
+    } else if (pe < 20) {
+      valuationScore += 0.5;
+      valuationEval.push({ metric: 'P/E', value: pe.toFixed(1), impact: '+0.5', verdict: 'reasonable on earnings' });
+    } else if (pe > 40) {
+      valuationScore -= 1.5;
+      valuationEval.push({ metric: 'P/E', value: pe.toFixed(1), impact: '-1.5', verdict: 'elevated — priced for growth' });
+      valuationReasons.push(`elevated P/E (${pe.toFixed(1)})`);
+    } else {
+      valuationEval.push({ metric: 'P/E', value: pe.toFixed(1), impact: '0', verdict: 'fair on earnings' });
+    }
+  }
+
+  if (ps != null) {
+    if (ps < 2) {
+      valuationScore += 1.5;
+      valuationEval.push({ metric: 'P/S', value: ps.toFixed(2), impact: '+1.5', verdict: 'very cheap on revenue' });
+      valuationReasons.push(`low P/S (${ps.toFixed(1)})`);
+    } else if (ps < 5) {
+      valuationScore += 0.5;
+      valuationEval.push({ metric: 'P/S', value: ps.toFixed(2), impact: '+0.5', verdict: 'reasonable on revenue' });
+    } else if (ps > 15) {
+      valuationScore -= 1.5;
+      valuationEval.push({ metric: 'P/S', value: ps.toFixed(2), impact: '-1.5', verdict: 'very expensive on revenue' });
+      valuationReasons.push(`very high P/S (${ps.toFixed(1)})`);
+    } else {
+      valuationEval.push({ metric: 'P/S', value: ps.toFixed(2), impact: '0', verdict: 'fair on revenue' });
+    }
+  }
+
+  if (pb != null) {
+    if (pb < 1.5) {
+      valuationScore += 1;
+      valuationEval.push({ metric: 'P/B', value: pb.toFixed(2), impact: '+1', verdict: 'near book value' });
+      valuationReasons.push(`near book value (P/B ${pb.toFixed(2)})`);
+    } else if (pb > 10) {
+      valuationScore -= 0.5;
+      valuationEval.push({ metric: 'P/B', value: pb.toFixed(2), impact: '-0.5', verdict: 'well above book' });
+    } else {
+      valuationEval.push({ metric: 'P/B', value: pb.toFixed(2), impact: '0', verdict: 'normal multiple of book' });
+    }
+  }
+
+  valuationScore = Math.max(0, Math.min(10, valuationScore));
+
+  // --- Drawdown score (0 to 10) — how beaten-down vs. 52-week high? ---
+  // Deep drawdown is OPPORTUNITY if quality is good, TRAP if quality is poor.
+  let drawdownScore = 5;
+  if (drawdownFromHigh != null) {
+    if (drawdownFromHigh < -50) drawdownScore = 10;       // 50%+ off high = extreme
+    else if (drawdownFromHigh < -35) drawdownScore = 8;
+    else if (drawdownFromHigh < -20) drawdownScore = 6;
+    else if (drawdownFromHigh < -10) drawdownScore = 5;
+    else if (drawdownFromHigh < -5) drawdownScore = 4;
+    else drawdownScore = 2;                                // near highs, no drawdown
+  }
+
+  // --- Contrarian score: is this a quality business trading at beaten-down prices? ---
+  // Max when quality is HIGH (>=7) and drawdown is DEEP (>=7)
+  // Negative when quality is low AND valuation is expensive
+  let contrarianScore = 0;
+  let contrarianLabel = 'Neutral';
+  if (qualityScore >= 7 && drawdownScore >= 7) {
+    contrarianScore = (qualityScore - 5) * (drawdownScore - 5) / 2.5;  // max ~5
+    contrarianLabel = 'Strong contrarian opportunity';
+  } else if (qualityScore >= 6 && drawdownScore >= 6) {
+    contrarianScore = 1.5;
+    contrarianLabel = 'Mild contrarian setup';
+  } else if (qualityScore <= 3 && drawdownScore >= 7) {
+    contrarianScore = -2;
+    contrarianLabel = 'Value trap risk — weak business, deep drawdown';
+  } else if (qualityScore <= 4 && valuationScore <= 3) {
+    contrarianScore = -1.5;
+    contrarianLabel = 'Low quality + expensive — worst-of-both';
+  }
+
+  return {
+    profile: fund.profile,
+    metrics: { pe, ps, pb, revGrowthTTM, revGrowth5Y, grossMargin, operatingMargin, roe, roa, debtToEquity, currentRatio, high52, low52, drawdownFromHigh, upFromLow },
+    analyst: { buy: analystBuy, hold: analystHold, sell: analystSell, total: analystTotal, bullPct: analystBullPct },
+    qualityScore, qualityReasons, qualityEval,
+    valuationScore, valuationReasons, valuationEval,
+    drawdownScore,
+    contrarianScore, contrarianLabel
+  };
+}
+
+
+
+function generateSynthetic(seedStr, n, intervalMs) {
+  let seed = 0;
+  for (const c of seedStr) seed = (seed * 31 + c.charCodeAt(0)) >>> 0;
+  const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  const bars = [];
+  let price = 50 + rand() * 400;
+  const now = Date.now();
+  let trend = (rand() - 0.5) * 0.002;
+  let regimeVol = 0.012 + rand() * 0.01;
+  for (let i = 0; i < n; i++) {
+    if (i % 30 === 0) { trend = (rand() - 0.5) * 0.003; regimeVol = 0.008 + rand() * 0.018; }
+    const change = trend + (rand() - 0.5) * regimeVol * 2;
+    const open = price;
+    const close = open * (1 + change);
+    const spread = regimeVol * (0.5 + rand());
+    const high = Math.max(open, close) * (1 + rand() * spread);
+    const low = Math.min(open, close) * (1 - rand() * spread);
+    bars.push({
+      time: new Date(now - (n - i) * intervalMs),
+      open, high, low, close,
+      volume: Math.floor(100000 + rand() * 900000)
+    });
+    price = close;
+  }
+  return bars;
+}
+
+async function fetchNews(ticker, mode, key) {
+  if (mode === 'skip') return [];
+  if (mode === 'demo') return generateDemoNews(ticker);
+  if (mode === 'finnhub') {
+    if (!key) throw new Error('Finnhub key required.');
+    const to = new Date();
+    const from = new Date(to.getTime() - 7 * 86400000);
+    const fromStr = from.toISOString().slice(0, 10);
+    const toStr = to.toISOString().slice(0, 10);
+    const url = `https://finnhub.io/api/v1/company-news?symbol=${ticker}&from=${fromStr}&to=${toStr}&token=${key}`;
+    const res = await fetch(url);
+    if (!res.ok) throw new Error('Finnhub request failed.');
+    const j = await res.json();
+    return (j || []).slice(0, 12).map(n => ({
+      title: n.headline,
+      url: n.url,
+      source: n.source,
+      time: new Date(n.datetime * 1000),
+      summary: n.summary || ''
+    }));
+  }
+}
+
+function generateDemoNews(ticker) {
+  const templates = [
+    { title: `${ticker} beats earnings estimates, raises guidance`, tone: 1 },
+    { title: `Analyst upgrades ${ticker} citing strong fundamentals`, tone: 1 },
+    { title: `${ticker} announces new partnership in growing market`, tone: 1 },
+    { title: `Institutional investors increase ${ticker} holdings`, tone: 1 },
+    { title: `${ticker} faces regulatory scrutiny over recent practices`, tone: -1 },
+    { title: `Short seller report raises concerns about ${ticker}`, tone: -1 },
+    { title: `${ticker} misses revenue estimates, shares slide`, tone: -1 },
+    { title: `Macro headwinds weigh on sector including ${ticker}`, tone: -1 },
+    { title: `${ticker} CEO discusses strategic outlook at conference`, tone: 0 },
+    { title: `${ticker} to report earnings next week, analysts watching closely`, tone: 0 }
+  ];
+  let seed = 0; for (const c of ticker) seed = (seed * 31 + c.charCodeAt(0)) >>> 0;
+  const shuffled = templates.sort(() => ((seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296) - 0.5);
+  return shuffled.slice(0, 6).map((t, i) => ({
+    title: t.title,
+    url: '#',
+    source: ['Reuters', 'Bloomberg', 'WSJ', 'FT', 'CNBC'][i % 5],
+    time: new Date(Date.now() - i * 3600000 * 6),
+    summary: 'Demo article — switch to Finnhub mode for live news.'
+  }));
+}
+
+// ---------- INDICATORS ----------
+
+const sma = (v, p) => { const o = Array(v.length).fill(null); let s = 0; for (let i = 0; i < v.length; i++) { s += v[i]; if (i >= p) s -= v[i - p]; if (i >= p - 1) o[i] = s / p; } return o; };
+
+function ema(v, p) {
+  const o = Array(v.length).fill(null);
+  const k = 2 / (p + 1);
+  let prev = null;
+  for (let i = 0; i < v.length; i++) {
+    if (i < p - 1) continue;
+    if (i === p - 1) { let s = 0; for (let j = 0; j < p; j++) s += v[j]; prev = s / p; o[i] = prev; }
+    else { prev = v[i] * k + prev * (1 - k); o[i] = prev; }
+  }
+  return o;
+}
+
+function rsi(v, p = 14) {
+  const o = Array(v.length).fill(null);
+  if (v.length < p + 1) return o;
+  let g = 0, l = 0;
+  for (let i = 1; i <= p; i++) { const d = v[i] - v[i - 1]; if (d >= 0) g += d; else l -= d; }
+  let aG = g / p, aL = l / p;
+  o[p] = 100 - 100 / (1 + aG / (aL || 1e-10));
+  for (let i = p + 1; i < v.length; i++) {
+    const d = v[i] - v[i - 1];
+    aG = (aG * (p - 1) + (d > 0 ? d : 0)) / p;
+    aL = (aL * (p - 1) + (d < 0 ? -d : 0)) / p;
+    o[i] = 100 - 100 / (1 + aG / (aL || 1e-10));
+  }
+  return o;
+}
+
+function macd(v) {
+  const f = ema(v, 12), s = ema(v, 26);
+  const line = v.map((_, i) => f[i] != null && s[i] != null ? f[i] - s[i] : null);
+  const valid = line.filter(x => x != null);
+  const sigValid = ema(valid, 9);
+  const sig = Array(v.length).fill(null);
+  const first = line.findIndex(x => x != null);
+  for (let i = 0; i < sigValid.length; i++) if (sigValid[i] != null) sig[first + i] = sigValid[i];
+  return { line, signal: sig };
+}
+
+function bollinger(v, p = 20, k = 2) {
+  const m = sma(v, p);
+  const u = Array(v.length).fill(null), l = Array(v.length).fill(null);
+  for (let i = p - 1; i < v.length; i++) {
+    let s = 0;
+    for (let j = i - p + 1; j <= i; j++) s += (v[j] - m[i]) ** 2;
+    const sd = Math.sqrt(s / p);
+    u[i] = m[i] + k * sd;
+    l[i] = m[i] - k * sd;
+  }
+  return { mid: m, upper: u, lower: l };
+}
+
+function atr(bars, p = 14) {
+  const tr = [], out = Array(bars.length).fill(null);
+  for (let i = 0; i < bars.length; i++) {
+    if (i === 0) tr.push(bars[i].high - bars[i].low);
+    else {
+      const b = bars[i], pc = bars[i - 1].close;
+      tr.push(Math.max(b.high - b.low, Math.abs(b.high - pc), Math.abs(b.low - pc)));
+    }
+  }
+  let sum = 0;
+  for (let i = 0; i < p; i++) sum += tr[i];
+  out[p - 1] = sum / p;
+  for (let i = p; i < bars.length; i++) out[i] = (out[i - 1] * (p - 1) + tr[i]) / p;
+  return out;
+}
+
+function adx(bars, p = 14) {
+  const out = Array(bars.length).fill(null);
+  if (bars.length < p * 2) return out;
+  const tr = [], pDM = [], nDM = [];
+  for (let i = 1; i < bars.length; i++) {
+    const up = bars[i].high - bars[i - 1].high;
+    const dn = bars[i - 1].low - bars[i].low;
+    pDM.push(up > dn && up > 0 ? up : 0);
+    nDM.push(dn > up && dn > 0 ? dn : 0);
+    const b = bars[i], pc = bars[i - 1].close;
+    tr.push(Math.max(b.high - b.low, Math.abs(b.high - pc), Math.abs(b.low - pc)));
+  }
+  // smooth
+  const smooth = (arr) => {
+    const r = Array(arr.length).fill(null);
+    let s = 0;
+    for (let i = 0; i < p; i++) s += arr[i];
+    r[p - 1] = s;
+    for (let i = p; i < arr.length; i++) r[i] = r[i - 1] - r[i - 1] / p + arr[i];
+    return r;
+  };
+  const sTR = smooth(tr), sPDM = smooth(pDM), sNDM = smooth(nDM);
+  const dx = Array(sTR.length).fill(null);
+  for (let i = p - 1; i < sTR.length; i++) {
+    if (!sTR[i]) continue;
+    const pDI = 100 * sPDM[i] / sTR[i];
+    const nDI = 100 * sNDM[i] / sTR[i];
+    dx[i] = 100 * Math.abs(pDI - nDI) / (pDI + nDI || 1);
+  }
+  // ADX = smoothed DX
+  let sum = 0;
+  const validStart = dx.findIndex(x => x != null);
+  for (let i = validStart; i < validStart + p; i++) if (dx[i] != null) sum += dx[i];
+  const adxStart = validStart + p - 1;
+  out[adxStart + 1] = sum / p;
+  for (let i = adxStart + 2; i < dx.length; i++) {
+    if (dx[i] == null || out[i] == null && out[i - 1] == null) continue;
+    out[i] = (out[i - 1] * (p - 1) + dx[i]) / p;
+  }
+  // align to bars (dx indexed off by 1 vs bars)
+  const aligned = Array(bars.length).fill(null);
+  for (let i = 0; i < out.length; i++) if (out[i] != null) aligned[i + 1] = out[i];
+  return aligned;
+}
+
+// ---------- SUPPORT / RESISTANCE ----------
+
+function findSwingLevels(bars, lookback = 5, topN = 8) {
+  const highs = [], lows = [];
+  for (let i = lookback; i < bars.length - lookback; i++) {
+    let isHigh = true, isLow = true;
+    for (let j = i - lookback; j <= i + lookback; j++) {
+      if (j === i) continue;
+      if (bars[j].high >= bars[i].high) isHigh = false;
+      if (bars[j].low <= bars[i].low) isLow = false;
+    }
+    if (isHigh) highs.push({ price: bars[i].high, time: bars[i].time, idx: i });
+    if (isLow) lows.push({ price: bars[i].low, time: bars[i].time, idx: i });
+  }
+  // Cluster nearby levels
+  const currentPrice = bars[bars.length - 1].close;
+  const tolerance = currentPrice * 0.005;
+  const cluster = (levels) => {
+    const out = [];
+    for (const lv of levels) {
+      const match = out.find(o => Math.abs(o.price - lv.price) < tolerance);
+      if (match) { match.touches++; match.price = (match.price + lv.price) / 2; match.lastIdx = Math.max(match.lastIdx, lv.idx); }
+      else out.push({ price: lv.price, touches: 1, lastIdx: lv.idx });
+    }
+    return out;
+  };
+  const resistances = cluster(highs)
+    .filter(l => l.price > currentPrice)
+    .sort((a, b) => b.touches - a.touches || a.price - b.price)
+    .slice(0, topN);
+  const supports = cluster(lows)
+    .filter(l => l.price < currentPrice)
+    .sort((a, b) => b.touches - a.touches || b.price - a.price)
+    .slice(0, topN);
+  return { supports, resistances, currentPrice };
+}
+
+// ---------- CANDLESTICK PATTERNS ----------
+
+function detectPatterns(bars) {
+  const patterns = [];
+  for (let i = Math.max(2, bars.length - 10); i < bars.length; i++) {
+    const b = bars[i], p1 = bars[i - 1], p2 = bars[i - 2];
+    const body = Math.abs(b.close - b.open);
+    const range = b.high - b.low;
+    const upper = b.high - Math.max(b.close, b.open);
+    const lower = Math.min(b.close, b.open) - b.low;
+    const barsAgo = bars.length - 1 - i;
+
+    // Doji
+    if (range > 0 && body / range < 0.1) {
+      patterns.push({ name: 'Doji', bias: 'neutral', desc: 'Indecision — prior trend may pause', barsAgo });
+    }
+    // Hammer (bullish reversal)
+    if (range > 0 && lower > body * 2 && upper < body * 0.5 && body > 0) {
+      patterns.push({ name: 'Hammer', bias: 'bull', desc: 'Potential bullish reversal (needs confirmation)', barsAgo });
+    }
+    // Shooting star (bearish reversal)
+    if (range > 0 && upper > body * 2 && lower < body * 0.5 && body > 0) {
+      patterns.push({ name: 'Shooting Star', bias: 'bear', desc: 'Potential bearish reversal (needs confirmation)', barsAgo });
+    }
+    // Bullish engulfing
+    if (p1.close < p1.open && b.close > b.open && b.close > p1.open && b.open < p1.close) {
+      patterns.push({ name: 'Bullish Engulfing', bias: 'bull', desc: 'Strong reversal signal after downtrend', barsAgo });
+    }
+    // Bearish engulfing
+    if (p1.close > p1.open && b.close < b.open && b.close < p1.open && b.open > p1.close) {
+      patterns.push({ name: 'Bearish Engulfing', bias: 'bear', desc: 'Strong reversal signal after uptrend', barsAgo });
+    }
+    // Morning star
+    if (i >= 2 && p2.close < p2.open && Math.abs(p1.close - p1.open) < Math.abs(p2.close - p2.open) * 0.3
+        && b.close > b.open && b.close > (p2.open + p2.close) / 2) {
+      patterns.push({ name: 'Morning Star', bias: 'bull', desc: 'Three-bar bullish reversal pattern', barsAgo });
+    }
+    // Evening star
+    if (i >= 2 && p2.close > p2.open && Math.abs(p1.close - p1.open) < Math.abs(p2.close - p2.open) * 0.3
+        && b.close < b.open && b.close < (p2.open + p2.close) / 2) {
+      patterns.push({ name: 'Evening Star', bias: 'bear', desc: 'Three-bar bearish reversal pattern', barsAgo });
+    }
+  }
+  return patterns.sort((a, b) => a.barsAgo - b.barsAgo);
+}
+
+// ---------- CHART STRUCTURE & MULTI-BAR PATTERNS ----------
+// Shared swing-finder used by all the structure detectors below.
+// Lookback=3 means a swing requires 3 bars on each side that don't exceed it.
+function findSwings(bars, lookback = 3) {
+  const highs = [], lows = [];
+  for (let i = lookback; i < bars.length - lookback; i++) {
+    let isHigh = true, isLow = true;
+    for (let j = i - lookback; j <= i + lookback; j++) {
+      if (j === i) continue;
+      if (bars[j].high >= bars[i].high) isHigh = false;
+      if (bars[j].low  <= bars[i].low ) isLow  = false;
+    }
+    if (isHigh) highs.push({ price: bars[i].high, idx: i });
+    if (isLow)  lows.push({  price: bars[i].low,  idx: i });
+  }
+  return { highs, lows };
+}
+
+// HIGHER HIGHS / HIGHER LOWS — classic Dow-theory market structure
+function detectMarketStructure(bars) {
+  if (bars.length < 20) return null;
+  const { highs, lows } = findSwings(bars, 3);
+  const recentHighs = highs.slice(-3);
+  const recentLows  = lows.slice(-3);
+
+  let highStructure = 'unclear', lowStructure = 'unclear';
+  if (recentHighs.length >= 2) {
+    const a = recentHighs[recentHighs.length - 2].price;
+    const b = recentHighs[recentHighs.length - 1].price;
+    if      (b > a * 1.002) highStructure = 'HH';
+    else if (b < a * 0.998) highStructure = 'LH';
+    else                     highStructure = 'equal';
+  }
+  if (recentLows.length >= 2) {
+    const a = recentLows[recentLows.length - 2].price;
+    const b = recentLows[recentLows.length - 1].price;
+    if      (b > a * 1.002) lowStructure = 'HL';
+    else if (b < a * 0.998) lowStructure = 'LL';
+    else                     lowStructure = 'equal';
+  }
+
+  let bias = 'neutral', label = 'Unclear structure', desc = 'Not enough confirmed swings to classify.';
+
+  if (highStructure === 'HH' && lowStructure === 'HL') {
+    bias = 'bull'; label = 'Uptrend (HH + HL)';
+    desc = 'Price is printing higher highs and higher lows — the textbook bullish structure. Pullbacks are buyable until a lower low breaks the pattern.';
+  } else if (highStructure === 'LH' && lowStructure === 'LL') {
+    bias = 'bear'; label = 'Downtrend (LH + LL)';
+    desc = 'Price is printing lower highs and lower lows — the textbook bearish structure. Rallies are sellable until a higher high breaks the pattern.';
+  } else if (highStructure === 'HH' && lowStructure === 'LL') {
+    bias = 'neutral'; label = 'Expansion (HH + LL)';
+    desc = 'Higher highs AND lower lows — volatility is expanding but direction is unclear. Often seen at trend inflection points; wait for a direction to resolve.';
+  } else if (highStructure === 'LH' && lowStructure === 'HL') {
+    bias = 'neutral'; label = 'Contraction (LH + HL)';
+    desc = 'Lower highs AND higher lows — a tightening range (triangle/wedge). Breakouts from contraction tend to be tradeable once direction resolves.';
+  } else if (highStructure === 'HH' || lowStructure === 'HL') {
+    bias = 'bull'; label = 'Partial uptrend';
+    desc = 'One half of the bullish structure is in place. Watch the other side for confirmation or breakdown.';
+  } else if (highStructure === 'LH' || lowStructure === 'LL') {
+    bias = 'bear'; label = 'Partial downtrend';
+    desc = 'One half of the bearish structure is in place. Watch the other side for confirmation or breakdown.';
+  }
+
+  return { label, bias, desc, highStructure, lowStructure };
+}
+
+// RSI DIVERGENCE — compares the two most recent swing extremes in price vs RSI.
+// Bullish divergence: price prints a lower low, but RSI prints a higher low.
+// Bearish divergence: price prints a higher high, but RSI prints a lower high.
+function detectRSIDivergence(bars) {
+  const closes = bars.map(b => b.close);
+  if (closes.length < 30) return [];
+  const rsiVals = rsi(closes);
+  const { highs, lows } = findSwings(bars, 3);
+  const out = [];
+
+  // Need at least 2 recent swing lows to test for bullish divergence
+  if (lows.length >= 2) {
+    const a = lows[lows.length - 2];
+    const b = lows[lows.length - 1];
+    const rsiA = rsiVals[a.idx], rsiB = rsiVals[b.idx];
+    if (rsiA != null && rsiB != null &&
+        b.price < a.price * 0.995 &&     // price made lower low (min 0.5% lower)
+        rsiB > rsiA + 2) {                // RSI made higher low (min 2 points higher)
+      out.push({
+        name: 'Bullish RSI Divergence',
+        bias: 'bull',
+        desc: `Price made a lower low ($${a.price.toFixed(2)} → $${b.price.toFixed(2)}) but RSI made a higher low (${rsiA.toFixed(1)} → ${rsiB.toFixed(1)}). Selling pressure is fading even as price grinds lower — often precedes a rally.`,
+        barsAgo: bars.length - 1 - b.idx
+      });
+    }
+  }
+
+  // Need at least 2 recent swing highs to test for bearish divergence
+  if (highs.length >= 2) {
+    const a = highs[highs.length - 2];
+    const b = highs[highs.length - 1];
+    const rsiA = rsiVals[a.idx], rsiB = rsiVals[b.idx];
+    if (rsiA != null && rsiB != null &&
+        b.price > a.price * 1.005 &&
+        rsiB < rsiA - 2) {
+      out.push({
+        name: 'Bearish RSI Divergence',
+        bias: 'bear',
+        desc: `Price made a higher high ($${a.price.toFixed(2)} → $${b.price.toFixed(2)}) but RSI made a lower high (${rsiA.toFixed(1)} → ${rsiB.toFixed(1)}). Momentum is weakening even as price pushes up — often precedes a pullback.`,
+        barsAgo: bars.length - 1 - b.idx
+      });
+    }
+  }
+  return out;
+}
+
+// HEAD AND SHOULDERS / INVERSE — 3-swing reversal pattern.
+// Head is higher (H&S) / lower (inverse) than both shoulders; shoulders roughly symmetric.
+function detectHeadAndShoulders(bars) {
+  if (bars.length < 30) return [];
+  const { highs, lows } = findSwings(bars, 3);
+  const out = [];
+
+  if (highs.length >= 3) {
+    const [ls, head, rs] = highs.slice(-3);
+    if (head.price > ls.price && head.price > rs.price) {
+      const avgShoulder = (ls.price + rs.price) / 2;
+      const shoulderAsymmetry = Math.abs(ls.price - rs.price) / avgShoulder;
+      const headPremium = (head.price - avgShoulder) / avgShoulder;
+      // Shoulders within 3% of each other, head at least 1.5% above shoulders
+      if (shoulderAsymmetry < 0.03 && headPremium > 0.015) {
+        out.push({
+          name: 'Head and Shoulders',
+          bias: 'bear',
+          desc: `Three peaks: left shoulder $${ls.price.toFixed(2)}, head $${head.price.toFixed(2)}, right shoulder $${rs.price.toFixed(2)}. Classic bearish reversal — becomes actionable when price breaks the neckline (the low between the peaks).`,
+          barsAgo: bars.length - 1 - rs.idx
+        });
+      }
+    }
+  }
+
+  if (lows.length >= 3) {
+    const [ls, head, rs] = lows.slice(-3);
+    if (head.price < ls.price && head.price < rs.price) {
+      const avgShoulder = (ls.price + rs.price) / 2;
+      const shoulderAsymmetry = Math.abs(ls.price - rs.price) / avgShoulder;
+      const headDiscount = (avgShoulder - head.price) / avgShoulder;
+      if (shoulderAsymmetry < 0.03 && headDiscount > 0.015) {
+        out.push({
+          name: 'Inverse Head and Shoulders',
+          bias: 'bull',
+          desc: `Three troughs: left shoulder $${ls.price.toFixed(2)}, head $${head.price.toFixed(2)}, right shoulder $${rs.price.toFixed(2)}. Classic bullish reversal — becomes actionable when price breaks above the neckline (the high between the troughs).`,
+          barsAgo: bars.length - 1 - rs.idx
+        });
+      }
+    }
+  }
+  return out;
+}
+
+// DOUBLE TOP / DOUBLE BOTTOM — two peaks (or troughs) at near-equal levels
+function detectDoubleTopBottom(bars) {
+  if (bars.length < 20) return [];
+  const { highs, lows } = findSwings(bars, 3);
+  const out = [];
+
+  if (highs.length >= 2) {
+    const [p1, p2] = highs.slice(-2);
+    const diff = Math.abs(p1.price - p2.price) / ((p1.price + p2.price) / 2);
+    // At least 5 bars apart, within 1.5%
+    if (p2.idx - p1.idx >= 5 && diff < 0.015) {
+      out.push({
+        name: 'Double Top',
+        bias: 'bear',
+        desc: `Two peaks at ~$${((p1.price + p2.price) / 2).toFixed(2)}, ${p2.idx - p1.idx} bars apart. Price was rejected twice at the same level — supply is sitting there. Confirmation = break below the valley between them.`,
+        barsAgo: bars.length - 1 - p2.idx
+      });
+    }
+  }
+
+  if (lows.length >= 2) {
+    const [t1, t2] = lows.slice(-2);
+    const diff = Math.abs(t1.price - t2.price) / ((t1.price + t2.price) / 2);
+    if (t2.idx - t1.idx >= 5 && diff < 0.015) {
+      out.push({
+        name: 'Double Bottom',
+        bias: 'bull',
+        desc: `Two troughs at ~$${((t1.price + t2.price) / 2).toFixed(2)}, ${t2.idx - t1.idx} bars apart. Price was defended twice at the same level — demand is sitting there. Confirmation = break above the peak between them.`,
+        barsAgo: bars.length - 1 - t2.idx
+      });
+    }
+  }
+  return out;
+}
+
+// GOLDEN CROSS / DEATH CROSS — short MA crosses long MA
+function detectMACross(bars) {
+  const closes = bars.map(b => b.close);
+  if (closes.length < 55) return [];
+  const fast = sma(closes, 20);
+  const slow = sma(closes, 50);
+  const i = closes.length - 1;
+  const out = [];
+  // Scan the last 10 bars for a crossover
+  const scanFrom = Math.max(1, i - 10);
+  for (let k = scanFrom; k <= i; k++) {
+    const f0 = fast[k-1], f1 = fast[k], s0 = slow[k-1], s1 = slow[k];
+    if (f0 == null || f1 == null || s0 == null || s1 == null) continue;
+    if (f0 < s0 && f1 > s1) {
+      out.push({
+        name: 'Golden Cross (20/50)',
+        bias: 'bull',
+        desc: `SMA 20 crossed above SMA 50 ${i - k} bars ago. The short-term average is rising through the longer one — a widely watched bullish shift. Works best confirmed by rising volume.`,
+        barsAgo: i - k
+      });
+      break; // only most recent
+    } else if (f0 > s0 && f1 < s1) {
+      out.push({
+        name: 'Death Cross (20/50)',
+        bias: 'bear',
+        desc: `SMA 20 crossed below SMA 50 ${i - k} bars ago. The short-term average is falling through the longer one — a widely watched bearish shift. Often marks the start of an extended downtrend.`,
+        barsAgo: i - k
+      });
+      break;
+    }
+  }
+  return out;
+}
+
+// AGGREGATOR — runs all chart pattern detectors for one timeframe
+function detectChartPatterns(bars) {
+  return [
+    ...detectRSIDivergence(bars),
+    ...detectHeadAndShoulders(bars),
+    ...detectDoubleTopBottom(bars),
+    ...detectMACross(bars)
+  ].sort((a, b) => a.barsAgo - b.barsAgo);
+}
+
+// ---------- CORRELATION ----------
+
+function returns(bars, n = 60) {
+  const slice = bars.slice(-n - 1);
+  const r = [];
+  for (let i = 1; i < slice.length; i++) r.push((slice[i].close - slice[i - 1].close) / slice[i - 1].close);
+  return r;
+}
+
+function correlation(a, b) {
+  const n = Math.min(a.length, b.length);
+  if (n < 5) return { r: null, beta: null };
+  const aa = a.slice(-n), bb = b.slice(-n);
+  const meanA = aa.reduce((s, x) => s + x, 0) / n;
+  const meanB = bb.reduce((s, x) => s + x, 0) / n;
+  let num = 0, dA = 0, dB = 0;
+  for (let i = 0; i < n; i++) {
+    num += (aa[i] - meanA) * (bb[i] - meanB);
+    dA += (aa[i] - meanA) ** 2;
+    dB += (bb[i] - meanB) ** 2;
+  }
+  const r = num / Math.sqrt(dA * dB || 1e-10);
+  const beta = num / (dB || 1e-10);
+  return { r, beta, n };
+}
+
+// ---------- MONTE CARLO ----------
+
+function monteCarloSim(bars, horizon = 20, paths = 1000) {
+  const rets = returns(bars, Math.min(120, bars.length - 1));
+  const mean = rets.reduce((s, x) => s + x, 0) / rets.length;
+  const variance = rets.reduce((s, x) => s + (x - mean) ** 2, 0) / rets.length;
+  const std = Math.sqrt(variance);
+  const start = bars[bars.length - 1].close;
+
+  const finals = [];
+  let drawdowns = [];
+  // Box-Muller for normal random
+  const normal = () => {
+    const u = Math.random(), v = Math.random();
+    return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+  };
+
+  for (let p = 0; p < paths; p++) {
+    let price = start, peak = start, maxDD = 0;
+    for (let i = 0; i < horizon; i++) {
+      const r = mean + std * normal();
+      price *= (1 + r);
+      if (price > peak) peak = price;
+      const dd = (peak - price) / peak;
+      if (dd > maxDD) maxDD = dd;
+    }
+    finals.push(price);
+    drawdowns.push(maxDD);
+  }
+  finals.sort((a, b) => a - b);
+  drawdowns.sort((a, b) => a - b);
+  const pct = (arr, q) => arr[Math.floor(arr.length * q)];
+  return {
+    start,
+    p5: pct(finals, 0.05),
+    p50: pct(finals, 0.50),
+    p95: pct(finals, 0.95),
+    p5_ret: (pct(finals, 0.05) - start) / start,
+    p50_ret: (pct(finals, 0.50) - start) / start,
+    p95_ret: (pct(finals, 0.95) - start) / start,
+    worstDD: pct(drawdowns, 0.95), // 95th percentile of drawdowns = typical-worst
+    medianDD: pct(drawdowns, 0.50),
+    probLoss: finals.filter(f => f < start).length / finals.length,
+    annualVol: std * Math.sqrt(252),
+    dailyVol: std
+  };
+}
+
+// ---------- WALK-FORWARD BACKTEST ----------
+// Simulates the consensus-signal strategy on the same ticker over available history,
+// with 2R target, ATR-based stop. Compares to buy-and-hold.
+// This is the ONLY way to know if your strategy actually works on this stock.
+
+function walkForwardBacktest(dailyBars) {
+  if (dailyBars.length < 80) return null;
+  const closes = dailyBars.map(b => b.close);
+  const atrVals = atr(dailyBars);
+  const trades = [];
+  let inPosition = false;
+  let entry = 0, stop = 0, target = 0, entryIdx = 0;
+
+  // Need minimum 60 bars of history before first signal
+  for (let i = 60; i < dailyBars.length - 1; i++) {
+    // Build sub-window for indicators
+    const subBars = dailyBars.slice(0, i + 1);
+    const subCloses = subBars.map(b => b.close);
+    const subI = subCloses.length - 1;
+
+    // Simple consensus: trend (SMA20>SMA50 AND EMA12>EMA26) + momentum (MACD line > signal)
+    const sub_sma20 = sma(subCloses, 20)[subI];
+    const sub_sma50 = sma(subCloses, 50)[subI];
+    const sub_ema12 = ema(subCloses, 12)[subI];
+    const sub_ema26 = ema(subCloses, 26)[subI];
+    const sub_macd = macd(subCloses);
+    const macdBull = sub_macd.line[subI] > sub_macd.signal[subI];
+    const trendBull = sub_sma20 > sub_sma50 && sub_ema12 > sub_ema26;
+    const trendBear = sub_sma20 < sub_sma50 && sub_ema12 < sub_ema26;
+
+    const price = closes[i];
+    const atrNow = atrVals[i] || price * 0.02;
+
+    if (inPosition) {
+      // Check stop/target using NEXT bar's high/low (realistic fill)
+      const next = dailyBars[i + 1];
+      if (next.low <= stop) {
+        trades.push({ entry, exit: stop, pct: (stop - entry) / entry, bars: i - entryIdx, outcome: 'stop' });
+        inPosition = false;
+      } else if (next.high >= target) {
+        trades.push({ entry, exit: target, pct: (target - entry) / entry, bars: i - entryIdx, outcome: 'target' });
+        inPosition = false;
+      } else if (trendBear) {
+        // Trend reversal — exit
+        trades.push({ entry, exit: next.open, pct: (next.open - entry) / entry, bars: i - entryIdx, outcome: 'reversal' });
+        inPosition = false;
+      }
+    } else {
+      // Entry: both trend indicators bullish AND MACD bullish
+      if (trendBull && macdBull) {
+        entry = dailyBars[i + 1].open;  // realistic fill at next open
+        stop = entry - 1.5 * atrNow;
+        target = entry + 3 * atrNow;    // 2R
+        entryIdx = i;
+        inPosition = true;
+      }
+    }
+  }
+
+  if (trades.length === 0) {
+    return {
+      trades: 0, winRate: null, avgWin: null, avgLoss: null,
+      profitFactor: null, totalReturn: 0, maxDD: 0,
+      buyHoldReturn: (closes[closes.length - 1] - closes[60]) / closes[60],
+      beatBuyHold: false,
+      expectancy: 0
+    };
+  }
+
+  const wins = trades.filter(t => t.pct > 0);
+  const losses = trades.filter(t => t.pct <= 0);
+  const winRate = wins.length / trades.length;
+  const avgWin = wins.length ? wins.reduce((s, t) => s + t.pct, 0) / wins.length : 0;
+  const avgLoss = losses.length ? losses.reduce((s, t) => s + t.pct, 0) / losses.length : 0;
+  const grossWin = wins.reduce((s, t) => s + t.pct, 0);
+  const grossLoss = Math.abs(losses.reduce((s, t) => s + t.pct, 0));
+  const profitFactor = grossLoss > 0 ? grossWin / grossLoss : null;
+  // Compound returns
+  let equity = 1;
+  let peak = 1, maxDD = 0;
+  for (const t of trades) {
+    equity *= (1 + t.pct);
+    if (equity > peak) peak = equity;
+    const dd = (peak - equity) / peak;
+    if (dd > maxDD) maxDD = dd;
+  }
+  const totalReturn = equity - 1;
+  const buyHoldReturn = (closes[closes.length - 1] - closes[60]) / closes[60];
+  const expectancy = winRate * avgWin + (1 - winRate) * avgLoss;
+
+  return {
+    trades: trades.length,
+    winRate, avgWin, avgLoss,
+    profitFactor, totalReturn, maxDD,
+    buyHoldReturn,
+    beatBuyHold: totalReturn > buyHoldReturn,
+    expectancy,
+    tradesList: trades
+  };
+}
+
+// ---------- HISTORICAL PATTERN MATCHING ----------
+// "When indicators looked like THIS in the past on THIS stock, what happened next?"
+// Honest calibration: if 14/30 historical matches were profitable, current conviction should reflect that.
+
+function historicalMatch(dailyBars, horizon = 10) {
+  if (dailyBars.length < 100) return null;
+  const closes = dailyBars.map(b => b.close);
+  const n = closes.length;
+
+  // Current "fingerprint": normalized values of key indicators
+  const currentFP = computeFingerprint(dailyBars, n - 1);
+  if (!currentFP) return null;
+
+  const matches = [];
+  // Scan history (excluding recent 20 bars to avoid overlap bias)
+  for (let i = 60; i < n - horizon - 20; i++) {
+    const fp = computeFingerprint(dailyBars, i);
+    if (!fp) continue;
+    const dist = fingerprintDistance(currentFP, fp);
+    if (dist < 0.5) {  // threshold for "similar"
+      const futureReturn = (closes[i + horizon] - closes[i]) / closes[i];
+      matches.push({ idx: i, dist, futureReturn });
+    }
+  }
+
+  if (matches.length < 5) return { count: matches.length, insufficientData: true };
+
+  matches.sort((a, b) => a.dist - b.dist);
+  const top = matches.slice(0, Math.min(30, matches.length));
+  const rets = top.map(m => m.futureReturn);
+  const avgRet = rets.reduce((s, r) => s + r, 0) / rets.length;
+  const winRate = rets.filter(r => r > 0).length / rets.length;
+  const median = [...rets].sort((a, b) => a - b)[Math.floor(rets.length / 2)];
+
+  return {
+    count: top.length,
+    avgReturn: avgRet,
+    winRate,
+    medianReturn: median,
+    horizon,
+    insufficientData: false
+  };
+}
+
+function computeFingerprint(bars, i) {
+  if (i < 50) return null;
+  const closes = bars.map(b => b.close);
+  const sma20v = sma(closes, 20)[i];
+  const sma50v = sma(closes, 50)[i];
+  const rsiV = rsi(closes)[i];
+  const bb = bollinger(closes);
+  const price = closes[i];
+  if (!sma20v || !sma50v || !rsiV || !bb.upper[i] || !bb.lower[i]) return null;
+  return {
+    trendRatio: (sma20v - sma50v) / sma50v,
+    priceVsSma20: (price - sma20v) / sma20v,
+    rsi: rsiV / 100,  // normalized 0-1
+    bbPosition: (price - bb.lower[i]) / (bb.upper[i] - bb.lower[i])
+  };
+}
+
+function fingerprintDistance(a, b) {
+  // Weighted euclidean distance
+  const dTrend = (a.trendRatio - b.trendRatio) * 10;
+  const dPrice = (a.priceVsSma20 - b.priceVsSma20) * 10;
+  const dRsi = (a.rsi - b.rsi) * 3;
+  const dBB = (a.bbPosition - b.bbPosition) * 2;
+  return Math.sqrt(dTrend * dTrend + dPrice * dPrice + dRsi * dRsi + dBB * dBB);
+}
+
+// ---------- NEWS SENTIMENT ----------
+
+const POS_WORDS = ['beat','beats','beating','upgrade','upgraded','strong','growth','surge','rally','gain','gains','rise','rises','boost','record','outperform','positive','partnership','expand','expansion','profit','profits','raised','raises','bullish','optimistic','breakthrough','innovation','acquisition','soar','soars','soaring','jump','jumps','climbs','climbing','exceeds','exceeded','accelerating','momentum','approval','approved','wins','winning','milestone'];
+const NEG_WORDS = ['miss','misses','missed','downgrade','downgraded','weak','decline','fall','falls','falling','plunge','drop','drops','slide','loss','losses','lawsuit','investigation','probe','scrutiny','concern','concerns','warning','warn','cut','cuts','bearish','pessimistic','fraud','scandal','recall','bankruptcy','layoff','layoffs','tumble','tumbles','plummet','plummets','slump','slumps','disappointing','disappointed','slashes','slashed','delays','delayed','halts','halted'];
+const NEGATORS = ['not','no','never','fails','failed','fail','without','lacks','lacking','absent','denies','denied','unable','won\'t','can\'t','isn\'t','wasn\'t','doesn\'t','didn\'t','despite','although','though'];
+const SOURCE_WEIGHTS = {
+  'reuters': 1.2, 'bloomberg': 1.2, 'wsj': 1.15, 'wall street journal': 1.15,
+  'ft': 1.15, 'financial times': 1.15, 'cnbc': 1.0, 'marketwatch': 1.0,
+  'barron\'s': 1.1, 'associated press': 1.15, 'ap': 1.15, 'new york times': 1.1,
+  'seeking alpha': 0.7, 'benzinga': 0.8, 'motley fool': 0.7, 'zacks': 0.85,
+  'yahoo': 0.85, 'investorplace': 0.7
+};
+
+function scoreSentiment(text) {
+  // Tokenize keeping word boundaries
+  const tokens = text.toLowerCase().match(/[a-z']+/g) || [];
+  let pos = 0, neg = 0;
+  const posHits = [], negHits = [];
+  for (let i = 0; i < tokens.length; i++) {
+    const w = tokens[i];
+    const isPos = POS_WORDS.includes(w);
+    const isNeg = NEG_WORDS.includes(w);
+    if (!isPos && !isNeg) continue;
+    // Check previous 3 tokens for a negator
+    let negated = false;
+    for (let j = Math.max(0, i - 3); j < i; j++) {
+      if (NEGATORS.includes(tokens[j])) { negated = true; break; }
+    }
+    if (isPos) {
+      if (negated) { neg++; negHits.push(`not ${w}`); }
+      else { pos++; posHits.push(w); }
+    } else if (isNeg) {
+      if (negated) { pos++; posHits.push(`not ${w}`); }
+      else { neg++; negHits.push(w); }
+    }
+  }
+  return { pos, neg, score: pos - neg, posHits, negHits };
+}
+
+function sourceWeight(source) {
+  if (!source) return 1.0;
+  const s = source.toLowerCase();
+  for (const key in SOURCE_WEIGHTS) {
+    if (s.includes(key)) return SOURCE_WEIGHTS[key];
+  }
+  return 1.0;
+}
+
+function aggregateSentiment(newsItems) {
+  if (!newsItems.length) return { score: 0, label: 'No data', items: [] };
+  const now = Date.now();
+  const scored = newsItems.map(n => {
+    const s = scoreSentiment(n.title + ' ' + (n.summary || ''));
+    // Recency weight: newer headlines weighted more (half-life ≈ 3 days)
+    const ageHours = (now - n.time.getTime()) / 3600000;
+    const recencyWeight = Math.exp(-ageHours / 72);
+    // Source weight
+    const sWeight = sourceWeight(n.source);
+    const weightedScore = s.score * recencyWeight * sWeight;
+    return { ...n, ...s, recencyWeight, sourceWeight: sWeight, weightedScore };
+  });
+  const totalWeight = scored.reduce((s, x) => s + x.recencyWeight * x.sourceWeight, 0);
+  const total = scored.reduce((s, x) => s + x.weightedScore, 0);
+  const avg = totalWeight > 0 ? total / totalWeight : 0;
+  let label = 'Neutral';
+  if (avg > 0.5) label = 'Positive';
+  else if (avg > 0.15) label = 'Mildly positive';
+  else if (avg < -0.5) label = 'Negative';
+  else if (avg < -0.15) label = 'Mildly negative';
+  return { score: avg, total, label, items: scored };
+}
+
+// ---------- TIMEFRAME TREND ----------
+
+function timeframeAnalysis(bars, label) {
+  if (bars.length < 50) return { label, trend: 'insufficient', notes: 'Not enough data' };
+  const closes = bars.map(b => b.close);
+  const n = closes.length;
+  const sma50Arr = sma(closes, Math.min(50, Math.floor(n * 0.25)));
+  const sma20Arr = sma(closes, Math.min(20, Math.floor(n * 0.15)));
+  const i = n - 1;
+  const price = closes[i];
+  const s20 = sma20Arr[i], s50 = sma50Arr[i];
+
+  // MA slopes (over last ~10 periods of the MA itself) — captures if MA is actually trending
+  let s20Slope = 0, s50Slope = 0;
+  if (i >= 10 && sma20Arr[i - 10]) s20Slope = (s20 - sma20Arr[i - 10]) / sma20Arr[i - 10];
+  if (i >= 10 && sma50Arr[i - 10]) s50Slope = (s50 - sma50Arr[i - 10]) / sma50Arr[i - 10];
+
+  // Multi-horizon momentum
+  const n5 = Math.min(5, n - 1);
+  const n20 = Math.min(20, n - 1);
+  const n50 = Math.min(50, n - 1);
+  const mom5 = ((price - closes[n - 1 - n5]) / closes[n - 1 - n5]) * 100;
+  const mom20 = ((price - closes[n - 1 - n20]) / closes[n - 1 - n20]) * 100;
+  const mom50 = n50 > 20 ? ((price - closes[n - 1 - n50]) / closes[n - 1 - n50]) * 100 : null;
+
+  // Classification logic — nuanced, not binary
+  let trend = 'sideways';
+  let notes = 'No clear alignment';
+
+  // Strong momentum detection thresholds (as %)
+  const STRONG_POS = 8, STRONG_NEG = -8;        // big move
+  const MILD_POS = 2.5, MILD_NEG = -2.5;         // modest move
+  const SLOPE_UP = 0.015, SLOPE_DOWN = -0.015;   // 20-MA rising/falling by 1.5%+ over 10 periods
+
+  const priceAbove20 = s20 && price > s20;
+  const priceAbove50 = s50 && price > s50;
+  const maStackedUp = s20 && s50 && s20 > s50;
+  const maStackedDown = s20 && s50 && s20 < s50;
+  const s20Rising = s20Slope > SLOPE_UP;
+  const s20Falling = s20Slope < SLOPE_DOWN;
+
+  // --- Uptrend family ---
+  if (s20Rising && maStackedUp && priceAbove20) {
+    if (mom20 > STRONG_POS && mom5 > MILD_POS) {
+      trend = 'up'; notes = 'Accelerating uptrend — MA rising, price leading';
+    } else {
+      trend = 'up'; notes = 'Established uptrend — price above rising MAs';
+    }
+  }
+  else if (s20Rising && maStackedUp && !priceAbove20 && mom20 > 0) {
+    // Price pulled back but structure is intact
+    trend = 'up'; notes = 'Pullback in uptrend — MA still rising, structure intact';
+  }
+  else if (mom20 > STRONG_POS && mom5 > MILD_POS) {
+    // Explosive breakout — MAs haven't caught up yet
+    trend = 'up'; notes = `Breakout / momentum thrust (+${mom20.toFixed(1)}% in 20 bars) — MAs lagging reality`;
+  }
+
+  // --- Downtrend family ---
+  else if (s20Falling && maStackedDown && !priceAbove20) {
+    if (mom20 < STRONG_NEG && mom5 < MILD_NEG) {
+      trend = 'down'; notes = 'Accelerating downtrend — MA falling, price leading lower';
+    } else {
+      trend = 'down'; notes = 'Established downtrend — price below falling MAs';
+    }
+  }
+  else if (s20Falling && maStackedDown && priceAbove20 && mom20 < 0) {
+    trend = 'down'; notes = 'Bounce in downtrend — MA still falling, structure intact';
+  }
+  else if (mom20 < STRONG_NEG && mom5 < MILD_NEG) {
+    trend = 'down'; notes = `Breakdown (${mom20.toFixed(1)}% in 20 bars) — MAs lagging reality`;
+  }
+
+  // --- Sideways / transitioning ---
+  else if (Math.abs(mom20) < MILD_POS && Math.abs(s20Slope) < SLOPE_UP) {
+    trend = 'sideways'; notes = 'True range — low momentum, flat MAs';
+  }
+  else if (maStackedUp && mom20 < 0) {
+    trend = 'sideways'; notes = 'Weakening uptrend — structure up but momentum fading';
+  }
+  else if (maStackedDown && mom20 > 0) {
+    trend = 'sideways'; notes = 'Weakening downtrend — structure down but momentum recovering';
+  }
+  else {
+    trend = 'sideways'; notes = 'Transitioning — no clear alignment';
+  }
+
+  const rsiNow = rsi(closes)[i];
+  return {
+    label, trend, notes,
+    price, sma20: s20, sma50: s50,
+    sma20Slope: s20Slope,
+    momentum: mom20, mom5, mom50,
+    rsi: rsiNow
+  };
+}
+
+// ---------- REGIME DETECTION ----------
+
+function detectRegime(bars) {
+  const closes = bars.map(b => b.close);
+  const atrVals = atr(bars);
+  const adxVals = adx(bars);
+  const i = bars.length - 1;
+  const atrNow = atrVals[i];
+  const atrPct = atrNow / closes[i] * 100;
+  const adxNow = adxVals[i];
+
+  // Look at ATR history for relative vol
+  const recentATR = atrVals.slice(-60).filter(x => x != null);
+  const avgATR = recentATR.reduce((s, x) => s + x, 0) / recentATR.length;
+  const volRatio = atrNow / avgATR;
+
+  let name, desc;
+  const trending = adxNow > 25;
+  const strongTrend = adxNow > 40;
+  const highVol = volRatio > 1.3;
+  const lowVol = volRatio < 0.7;
+
+  if (strongTrend && highVol) { name = 'Volatile Trend'; desc = 'Strong directional move with wide swings'; }
+  else if (strongTrend) { name = 'Clean Trend'; desc = 'Directional market with orderly moves'; }
+  else if (trending && highVol) { name = 'Choppy Trend'; desc = 'Directional but noisy'; }
+  else if (trending) { name = 'Mild Trend'; desc = 'Weak directional bias'; }
+  else if (highVol) { name = 'Volatile Range'; desc = 'Whipsaw conditions, reversals common'; }
+  else if (lowVol) { name = 'Quiet Range'; desc = 'Compressed — breakout potential building'; }
+  else { name = 'Neutral Range'; desc = 'Sideways consolidation'; }
+
+  return { name, desc, atr: atrNow, atrPct, adx: adxNow, volRatio };
+}
+
+// ---------- THE ADVISOR ----------
+
+function buildAdvisorVerdict(analysis) {
+  const { daily, weekly, intraday, sr, regime, mc, correl, sentiment, patterns, indicators, backtest, histMatch, fundamentals } = analysis;
+  const points = [];
+  let bullishScore = 0, bearishScore = 0, cautionScore = 0;
+
+  // Regime flags for weighting
+  const strongTrend = regime.adx > 30;
+  const ranging = regime.adx < 20;
+  const volatile = regime.name.includes('Volatile');
+
+  // 1. Category-based confluence (real confluence, not correlated indicator noise)
+  const conf = categoryConfluence(indicators);
+  if (conf.totalCats >= 3) {
+    if (conf.bullCats >= 3) {
+      points.push({ kind: 'pro', text: `Confluence across ${conf.bullCats} indicator categories bullish (trend/momentum/volatility/volume agreement is meaningful).` });
+      bullishScore += conf.bullCats * 1.2;
+    } else if (conf.bearCats >= 3) {
+      points.push({ kind: 'con', text: `Confluence across ${conf.bearCats} indicator categories bearish — broad deterioration.` });
+      bearishScore += conf.bearCats * 1.2;
+    } else {
+      points.push({ kind: 'warn', text: `Indicator categories disagree (${conf.bullCats} bull, ${conf.bearCats} bear). Confluence is weak — avoid treating single-category signals as confirmation.` });
+      cautionScore += 1;
+    }
+  }
+
+  // 2. Multi-timeframe alignment
+  const tfs = [daily, weekly, intraday];
+  const ups = tfs.filter(t => t.trend === 'up').length;
+  const downs = tfs.filter(t => t.trend === 'down').length;
+  if (ups >= 2) {
+    points.push({ kind: 'pro', text: `Multi-timeframe trend aligned bullish (${ups}/3 up).` });
+    bullishScore += ups * 1.5;
+  } else if (downs >= 2) {
+    points.push({ kind: 'con', text: `Multi-timeframe trend aligned bearish (${downs}/3 down). Fighting this is expensive.` });
+    bearishScore += downs * 1.5;
+  } else {
+    points.push({ kind: 'warn', text: `Timeframes disagree — daily ${daily.trend}, weekly ${weekly.trend}, intraday ${intraday.trend}. Low-conviction setup.` });
+    cautionScore += 2;
+  }
+
+  // 3. Weekly structure (dominant trend)
+  if (weekly.trend === 'up') {
+    points.push({ kind: 'pro', text: 'Weekly structure is up — the dominant trend is your friend.' });
+    bullishScore += 2;
+  } else if (weekly.trend === 'down') {
+    points.push({ kind: 'con', text: 'Weekly structure is down — counter-trend longs are statistically poor bets.' });
+    bearishScore += 2;
+  }
+
+  // 4. Regime awareness
+  if (strongTrend) {
+    points.push({ kind: 'note', text: `Strong trend regime (ADX ${regime.adx.toFixed(0)}). Trend-following signals get more weight; mean-reversion signals should be discounted.` });
+  } else if (ranging) {
+    points.push({ kind: 'note', text: `Ranging regime (ADX ${regime.adx.toFixed(0)}). Breakouts often fail; mean-reversion at range extremes is more reliable than trend-following.` });
+  }
+  if (volatile) {
+    points.push({ kind: 'warn', text: `Volatility elevated (${(regime.volRatio * 100).toFixed(0)}% of recent avg). Size smaller; wider stops get hit more often.` });
+    cautionScore += 1.5;
+  } else if (regime.name === 'Quiet Range') {
+    points.push({ kind: 'note', text: 'Quiet range — compression often precedes expansion, but direction is unknown. Waiting for the breakout is often the right move.' });
+    cautionScore += 0.5;
+  }
+
+  // 5. Support/resistance context — gets more weight in ranging markets
+  const { supports, resistances, currentPrice } = sr;
+  const nearestRes = resistances[0];
+  const nearestSup = supports[0];
+  const srWeight = ranging ? 1.8 : (strongTrend ? 0.7 : 1.2);
+  if (nearestRes && nearestSup) {
+    const distRes = ((nearestRes.price - currentPrice) / currentPrice) * 100;
+    const distSup = ((currentPrice - nearestSup.price) / currentPrice) * 100;
+    if (distRes < 1 && distRes > 0) {
+      points.push({ kind: 'con', text: `Price pressed into resistance (${distRes.toFixed(2)}% away at $${nearestRes.price.toFixed(2)})${ranging ? ', strong mean-reversion zone in this range regime' : ''}. Poor risk/reward to chase longs.` });
+      bearishScore += 1.5 * srWeight;
+    } else if (distSup < 1 && distSup > 0) {
+      points.push({ kind: 'pro', text: `Price bouncing off support (${distSup.toFixed(2)}% above $${nearestSup.price.toFixed(2)})${ranging ? ', strong mean-reversion zone in this range regime' : ''}. Defined-risk long setup.` });
+      bullishScore += 1.5 * srWeight;
+    } else if (distRes > 15 && distSup > 15) {
+      // No nearby S/R — open runway. Bullish if in uptrend, bearish if in downtrend.
+      if (weekly.trend === 'up' || daily.trend === 'up') {
+        points.push({ kind: 'pro', text: `No nearby resistance (nearest ${distRes.toFixed(0)}% away at $${nearestRes.price.toFixed(2)}) — open runway above in a rising market.` });
+        bullishScore += 1 * srWeight;
+      } else if (weekly.trend === 'down' || daily.trend === 'down') {
+        points.push({ kind: 'con', text: `No nearby support (nearest ${distSup.toFixed(0)}% away at $${nearestSup.price.toFixed(2)}) — plenty of room to fall in a declining market.` });
+        bearishScore += 1 * srWeight;
+      } else {
+        points.push({ kind: 'note', text: `Price is in no-man's land: nearest support ${distSup.toFixed(0)}% below, nearest resistance ${distRes.toFixed(0)}% above. Wide swings possible in either direction.` });
+      }
+    } else if (distRes < distSup) {
+      // Closer to resistance than support
+      points.push({ kind: 'note', text: `Upper half of range: resistance $${nearestRes.price.toFixed(2)} (+${distRes.toFixed(1)}%), support $${nearestSup.price.toFixed(2)} (-${distSup.toFixed(1)}%). Room above is limited.` });
+    } else {
+      // Closer to support than resistance — usually bullish spot
+      points.push({ kind: 'note', text: `Lower half of range: support $${nearestSup.price.toFixed(2)} (-${distSup.toFixed(1)}%), resistance $${nearestRes.price.toFixed(2)} (+${distRes.toFixed(1)}%). More upside than downside to nearby levels.` });
+      if (daily.trend === 'up' || weekly.trend === 'up') bullishScore += 0.5;
+    }
+  }
+
+  // 6. RSI extremes — regime-aware
+  const rsiD = daily.rsi;
+  if (rsiD != null) {
+    if (rsiD > 75) {
+      if (strongTrend && weekly.trend === 'up') {
+        points.push({ kind: 'note', text: `Daily RSI ${rsiD.toFixed(0)} — overbought, BUT this is normal in strong uptrends. Discounting as a sell signal.` });
+        bearishScore += 0.3; // downweighted
+      } else {
+        points.push({ kind: 'warn', text: `Daily RSI ${rsiD.toFixed(0)} — overbought in a ${ranging ? 'ranging' : 'weak trend'} market. Mean-reversion risk is real.` });
+        bearishScore += ranging ? 1.5 : 1;
+      }
+    } else if (rsiD < 25) {
+      if (strongTrend && weekly.trend === 'down') {
+        points.push({ kind: 'note', text: `Daily RSI ${rsiD.toFixed(0)} — oversold, BUT this is normal in strong downtrends. Catching a falling knife is costly.` });
+        bullishScore += 0.2;
+      } else {
+        points.push({ kind: 'warn', text: `Daily RSI ${rsiD.toFixed(0)} — oversold. Bounce possible, especially in ranging regime.` });
+        bullishScore += ranging ? 1.2 : 0.6;
+      }
+    }
+  }
+
+  // 7. Patterns — context-aware. A single bearish bar after a 20%+ rally is profit-taking, not reversal.
+  const recentPattern = patterns[0];
+  if (recentPattern && recentPattern.barsAgo <= 3) {
+    const mom20 = daily.momentum;
+    const momentumIsStrong = Math.abs(mom20) > 8;
+    const patternAgainstTrend =
+      (recentPattern.bias === 'bear' && mom20 > 8) ||
+      (recentPattern.bias === 'bull' && mom20 < -8);
+
+    if (patternAgainstTrend && momentumIsStrong) {
+      // Reversal pattern in the direction OPPOSITE to strong recent move = likely just pullback/bounce
+      points.push({ kind: 'note', text: `${recentPattern.name} (${recentPattern.barsAgo} bars ago) after a ${mom20.toFixed(0)}% move — often normal profit-taking in strong momentum, not a reliable reversal signal. Needs follow-through to matter.` });
+      // Very small score adjustment (don't fully ignore, but don't treat as high-conviction)
+      if (recentPattern.bias === 'bear') bearishScore += 0.2;
+      else bullishScore += 0.2;
+    } else if (recentPattern.bias === 'bull') {
+      points.push({ kind: 'pro', text: `Recent ${recentPattern.name} (${recentPattern.barsAgo} bars ago) — ${recentPattern.desc.toLowerCase()}.` });
+      bullishScore += 0.75;
+    } else if (recentPattern.bias === 'bear') {
+      points.push({ kind: 'con', text: `Recent ${recentPattern.name} (${recentPattern.barsAgo} bars ago) — ${recentPattern.desc.toLowerCase()}.` });
+      bearishScore += 0.75;
+    }
+  }
+
+  // 8. Correlation
+  if (correl.r != null) {
+    if (Math.abs(correl.r) > 0.7 && correl.beta > 1.2) {
+      points.push({ kind: 'warn', text: `High correlation with SPY (r=${correl.r.toFixed(2)}, β=${correl.beta.toFixed(2)}). Your "idea" may just be a leveraged market bet — consider SPY as a simpler alternative.` });
+      cautionScore += 0.5;
+    } else if (Math.abs(correl.r) < 0.3) {
+      points.push({ kind: 'note', text: `Low SPY correlation (r=${correl.r.toFixed(2)}). Idiosyncratic — stock-specific catalysts matter more than macro.` });
+    }
+  }
+
+  // 9. Sentiment
+  if (sentiment.label !== 'No data') {
+    if (sentiment.score > 0.5) { points.push({ kind: 'pro', text: `News tone: ${sentiment.label.toLowerCase()} (weighted by recency + source). Headlines lean supportive.` }); bullishScore += 0.5; }
+    else if (sentiment.score < -0.5) { points.push({ kind: 'con', text: `News tone: ${sentiment.label.toLowerCase()} (weighted). Verify the concerns before going long.` }); bearishScore += 0.75; }
+  }
+
+  // 10. Monte Carlo sanity — but note when recent momentum has likely inverted the distribution
+  if (mc.probLoss > 0.55) {
+    const recentMom = daily.momentum || 0;
+    if (recentMom > 8) {
+      points.push({ kind: 'note', text: `Simulation (from 6-month return distribution): ${(mc.probLoss * 100).toFixed(0)}% chance underwater in 20 sessions. BUT recent 20-bar momentum is +${recentMom.toFixed(1)}% — the recent distribution has likely inverted. Treat this as a lagging risk frame, not current edge.` });
+      cautionScore += 0.3;
+    } else {
+      points.push({ kind: 'warn', text: `Recent-returns-based simulation: ${(mc.probLoss * 100).toFixed(0)}% chance underwater in 20 sessions. Recent drift is against you.` });
+      cautionScore += 1;
+    }
+  }
+
+  // 11. Backtest reality check — THE honest signal (requires enough trades to mean anything)
+  if (backtest && backtest.trades >= 10) {
+    const btRet = (backtest.totalReturn * 100).toFixed(1);
+    const bhRet = (backtest.buyHoldReturn * 100).toFixed(1);
+    const wr = (backtest.winRate * 100).toFixed(0);
+    const stratPositive = backtest.totalReturn > 0;
+    const beatBH = backtest.totalReturn > backtest.buyHoldReturn;
+
+    if (stratPositive && beatBH && backtest.profitFactor > 1.5) {
+      points.push({ kind: 'pro', text: `Backtest: strategy +${btRet}% vs buy-hold ${bhRet}% (${backtest.trades} trades, ${wr}% win, PF ${backtest.profitFactor.toFixed(2)}). Real historical edge.` });
+      bullishScore += 1;
+    } else if (stratPositive && beatBH) {
+      points.push({ kind: 'note', text: `Backtest: strategy +${btRet}% vs buy-hold ${bhRet}% (${backtest.trades} trades). Modest edge — commissions could eliminate it.` });
+    } else if (!stratPositive && backtest.buyHoldReturn > 0) {
+      points.push({ kind: 'con', text: `Backtest: strategy ${btRet}% while buy-hold +${bhRet}% (${backtest.trades} trades, ${wr}% win). Active trading has destroyed value here.` });
+      cautionScore += 1.5;
+    } else if (!stratPositive && !beatBH) {
+      points.push({ kind: 'note', text: `Backtest: both strategy (${btRet}%) and buy-hold (${bhRet}%) lost money. Both approaches failed over this window.` });
+    } else {
+      points.push({ kind: 'note', text: `Backtest: strategy ${btRet}% over ${backtest.trades} trades, ${wr}% win rate, PF ${backtest.profitFactor?.toFixed(2) || '—'}.` });
+    }
+  } else if (backtest && backtest.trades > 0) {
+    points.push({ kind: 'note', text: `Backtest: only ${backtest.trades} trade${backtest.trades === 1 ? '' : 's'} in window — statistically meaningless. Need 30+ trades for any real conclusion. Ignore the return numbers.` });
+  } else if (backtest) {
+    points.push({ kind: 'note', text: `Backtest: the strategy's entry conditions never triggered in the historical window. This happens when a stock has been in a persistent downtrend — the rules (wisely) kept you out, but that doesn't mean the rules are predictive going forward.` });
+  }
+
+  // 12. Historical pattern match — calibrated probability
+  if (histMatch && !histMatch.insufficientData) {
+    const hmWin = (histMatch.winRate * 100).toFixed(0);
+    const hmRet = (histMatch.avgReturn * 100).toFixed(2);
+    if (histMatch.winRate > 0.6 && histMatch.avgReturn > 0) {
+      points.push({ kind: 'pro', text: `Historical analog: when conditions matched like this (${histMatch.count} past cases), ${hmWin}% were profitable ${histMatch.horizon} days later (avg ${hmRet}%).` });
+      bullishScore += 0.75;
+    } else if (histMatch.winRate < 0.4 || histMatch.avgReturn < -0.01) {
+      points.push({ kind: 'con', text: `Historical analog: when conditions matched like this (${histMatch.count} past cases), only ${hmWin}% were profitable ${histMatch.horizon} days later (avg ${hmRet}%). Past precedent not encouraging.` });
+      bearishScore += 1;
+    } else {
+      points.push({ kind: 'note', text: `Historical analog: ${histMatch.count} similar past setups, ${hmWin}% profitable, avg ${hmRet}% in ${histMatch.horizon}d. Roughly coin-flip outcomes.` });
+    }
+  }
+
+  // 13. Fundamentals & contrarian analysis — THE opportunity-hunter layer
+  let contrarianOverride = false;
+  if (fundamentals) {
+    const f = fundamentals;
+    const dd = f.metrics.drawdownFromHigh;
+
+    // --- Valuation read ---
+    if (f.valuationScore >= 7) {
+      const reasons = f.valuationReasons.length ? ` (${f.valuationReasons.join(', ')})` : '';
+      points.push({ kind: 'pro', text: `Valuation is attractive${reasons}. Margin of safety on price.` });
+      bullishScore += 1;
+    } else if (f.valuationScore <= 3) {
+      const reasons = f.valuationReasons.length ? ` (${f.valuationReasons.join(', ')})` : '';
+      points.push({ kind: 'con', text: `Valuation is stretched${reasons}. Priced for perfection.` });
+      bearishScore += 1;
+    }
+
+    // --- Quality read ---
+    if (f.qualityScore >= 7) {
+      const reasons = f.qualityReasons.length ? ` — ${f.qualityReasons.slice(0, 2).join(', ')}` : '';
+      points.push({ kind: 'pro', text: `Business quality is strong${reasons}. Good company beneath the chart.` });
+      bullishScore += 1;
+    } else if (f.qualityScore <= 3) {
+      const reasons = f.qualityReasons.length ? ` — ${f.qualityReasons.slice(0, 2).join(', ')}` : '';
+      points.push({ kind: 'con', text: `Business quality is weak${reasons}. Fundamentals don't support a strong thesis.` });
+      bearishScore += 1;
+    }
+
+    // --- Drawdown context ---
+    if (dd != null && dd < -30) {
+      points.push({ kind: 'note', text: `Price is ${dd.toFixed(0)}% off 52-week high ($${f.metrics.high52?.toFixed(2)}). Beaten down — opportunity or value trap depends on quality.` });
+    }
+
+    // --- THE contrarian override ---
+    // When technical is bearish but fundamentals+drawdown say opportunity, dampen the bearish conviction
+    if (f.contrarianLabel === 'Strong contrarian opportunity') {
+      const technicalBearish = (bearishScore - bullishScore) > 2;
+      if (technicalBearish) {
+        points.push({ kind: 'pro', text: `⚡ CONTRARIAN SETUP: Quality business (score ${f.qualityScore.toFixed(1)}/10) deeply drawn down (${dd?.toFixed(0)}%). Technical damage is real, but this is the kind of setup value investors wait for. Consider small starter position, willingness to average down, longer horizon.` });
+        // Partially offset bearish technical score — don't eliminate it, but acknowledge the fundamental floor
+        bullishScore += Math.min(3, f.contrarianScore);
+        contrarianOverride = true;
+      } else {
+        points.push({ kind: 'pro', text: `Contrarian setup: quality business (${f.qualityScore.toFixed(1)}/10) + deep drawdown (${dd?.toFixed(0)}%). Historical precedent favors patient buyers.` });
+        bullishScore += 1.5;
+      }
+    } else if (f.contrarianLabel.includes('Value trap')) {
+      points.push({ kind: 'con', text: `⚠ VALUE TRAP RISK: Deep drawdown (${dd?.toFixed(0)}%) in a weak business (quality ${f.qualityScore.toFixed(1)}/10). Cheap stocks can get cheaper indefinitely when fundamentals are broken.` });
+      bearishScore += 1.5;
+    } else if (f.contrarianLabel.includes('Low quality + expensive')) {
+      points.push({ kind: 'con', text: `⚠ Worst-of-both: low quality (${f.qualityScore.toFixed(1)}/10) AND expensive valuation. No margin of safety here.` });
+      bearishScore += 2;
+      cautionScore += 1;
+    }
+
+    // --- Analyst consensus ---
+    if (f.analyst.total > 5) {
+      const pct = (f.analyst.bullPct * 100).toFixed(0);
+      if (f.analyst.bullPct > 0.7) {
+        points.push({ kind: 'pro', text: `Analyst consensus bullish: ${pct}% buy rating (${f.analyst.buy}B / ${f.analyst.hold}H / ${f.analyst.sell}S from ${f.analyst.total} analysts).` });
+        bullishScore += 0.5;
+      } else if (f.analyst.bullPct < 0.3) {
+        points.push({ kind: 'con', text: `Analyst consensus bearish: only ${pct}% buy (${f.analyst.buy}B / ${f.analyst.hold}H / ${f.analyst.sell}S).` });
+        bearishScore += 0.5;
+      }
+    }
+  }
+
+  // --- Verdict decision ---
+  const net = bullishScore - bearishScore;
+  const totalSignal = bullishScore + bearishScore;
+  let conviction = Math.min(100, Math.max(0, (Math.abs(net) / Math.max(totalSignal, 1)) * 100 - cautionScore * 8));
+
+  // Dampen conviction based on historical win rate if available
+  if (histMatch && !histMatch.insufficientData) {
+    const expectedWR = net > 0 ? histMatch.winRate : 1 - histMatch.winRate;
+    const calibrationFactor = Math.min(1.1, Math.max(0.4, expectedWR / 0.5));
+    conviction *= calibrationFactor;
+  }
+  conviction = Math.min(100, Math.max(0, conviction));
+
+  let action, subtitle, tone;
+  if (contrarianOverride && net < 3) {
+    // Fundamentals say quality+beaten-down, technical says avoid.
+    // This is the "value investor patience" setup.
+    action = 'CONTRARIAN LONG (small size)';
+    subtitle = 'Quality business at depressed prices — starter position, average down if it falls further';
+    tone = 'good';
+  } else if (cautionScore >= 3 && Math.abs(net) < 2) {
+    action = 'STAND ASIDE'; subtitle = 'Too many warning flags, no clear edge'; tone = 'caution';
+  } else if (net >= 3 && conviction > 45) {
+    action = 'CONSIDER LONG'; subtitle = 'Conditions favor upside, with disciplined risk'; tone = 'good';
+  } else if (net <= -3 && conviction > 45) {
+    action = 'AVOID / CONSIDER SHORT'; subtitle = 'Conditions favor downside — longs face headwinds'; tone = 'avoid';
+  } else if (Math.abs(net) < 1.5) {
+    action = 'NO EDGE'; subtitle = 'Signals balanced — waiting is the trade'; tone = 'caution';
+  } else if (net > 0) {
+    action = 'MILD BIAS LONG'; subtitle = 'Slight upside tilt, low conviction'; tone = 'caution';
+  } else {
+    action = 'MILD BIAS SHORT'; subtitle = 'Slight downside tilt, low conviction'; tone = 'caution';
+  }
+
+  // Invalidation conditions (what would flip the thesis)
+  const invalidations = buildInvalidations(action, analysis);
+
+  points.push({ kind: 'note', text: 'Any single trade is noise. Process discipline over 100 trades is the signal.' });
+
+  return { action, subtitle, tone, conviction, points, bullishScore, bearishScore, cautionScore, invalidations, confluence: conf, contrarianOverride };
+}
+
+// ---------- INVALIDATION CONDITIONS ----------
+// "What would prove my thesis wrong?" — the discipline good traders force on themselves
+
+function buildInvalidations(action, analysis) {
+  const { sr, regime, daily, weekly } = analysis;
+  const price = sr.currentPrice;
+  const atrVal = regime.atr || price * 0.02;
+  const conditions = [];
+  const isBullish = action.includes('LONG');
+  const isBearish = action.includes('SHORT') || action.includes('AVOID');
+
+  if (isBullish) {
+    // Below nearest support = trend structure broken
+    if (sr.supports[0]) {
+      conditions.push(`Daily close below $${sr.supports[0].price.toFixed(2)} (nearest support) invalidates the setup.`);
+    }
+    // 2+ ATR drop in one session = distribution
+    conditions.push(`A single-bar drop greater than ${(2 * atrVal).toFixed(2)} (~2 ATR) signals distribution — exit regardless of other signals.`);
+    // Weekly trend flip
+    if (weekly.trend === 'up') {
+      conditions.push(`Weekly close below weekly 20-period MA flips the dominant trend — reassess immediately.`);
+    }
+    // Volume reversal
+    conditions.push(`A red candle on 2x+ average volume after a run-up signals institutional selling.`);
+  } else if (isBearish) {
+    if (sr.resistances[0]) {
+      conditions.push(`Daily close above $${sr.resistances[0].price.toFixed(2)} (nearest resistance) invalidates the bearish thesis.`);
+    }
+    conditions.push(`A single-bar rise greater than ${(2 * atrVal).toFixed(2)} (~2 ATR) signals aggressive buying — cover shorts.`);
+    if (weekly.trend === 'down') {
+      conditions.push(`Weekly close above weekly 20-period MA flips the dominant trend.`);
+    }
+  } else {
+    conditions.push(`Break above $${sr.resistances[0]?.price.toFixed(2) || '—'} or below $${sr.supports[0]?.price.toFixed(2) || '—'} resolves the range — wait for it.`);
+    if (regime.name === 'Quiet Range') {
+      conditions.push(`Volatility expansion (ATR rising 50%+ from current) signals the range is ending — then decide direction.`);
+    }
+  }
+  return conditions;
+}
+
+function buildTradePlan(verdict, analysis, accountSize, riskPct) {
+  if (!verdict.action.includes('CONSIDER LONG') && !verdict.action.includes('MILD BIAS LONG')) {
+    return null;
+  }
+  const price = analysis.sr.currentPrice;
+  const atrVal = analysis.regime.atr;
+  const atrPct = analysis.regime.atrPct / 100;
+  const nearestSup = analysis.sr.supports[0];
+  // Stop: the closer of (support - small buffer) vs (price - 1.5 * ATR)
+  // Using closer stop = less risk per trade = larger position for same $ risk (if we want that)
+  // Using further stop = more room but smaller position. We prefer the support-based stop if close.
+  let stop, stopReason;
+  const atrStop = price - 1.5 * atrVal;
+  if (nearestSup && (price - nearestSup.price) / price < 0.05 && nearestSup.price > atrStop) {
+    stop = nearestSup.price * 0.997;
+    stopReason = `just below support ($${nearestSup.price.toFixed(2)})`;
+  } else {
+    stop = atrStop;
+    stopReason = `1.5 × ATR below entry`;
+  }
+  const risk = price - stop;
+  const target = price + 2 * risk; // 2R
+  const riskDollars = accountSize * (riskPct / 100);
+  const shares = Math.floor(riskDollars / risk);
+  const positionValue = shares * price;
+
+  // Volatility parity sizing: compare against a "reference" volatility (2% ATR = normal)
+  // If this stock has higher ATR%, the fixed-%-risk sizing already compensates,
+  // but we can flag when position value exceeds reasonable caps
+  const REFERENCE_ATR_PCT = 0.02;
+  const volRatio = atrPct / REFERENCE_ATR_PCT;
+  const volAdjustedSuggestion = volRatio > 1.5
+    ? 'This stock is notably more volatile than average — the dollar-risk is correct, but emotional swings will be larger. Consider 70-80% of calculated size.'
+    : volRatio < 0.6
+      ? 'This stock is quieter than average — position sizing is conservative but appropriate.'
+      : 'Volatility is near average — standard sizing applies.';
+
+  // Expectancy check using backtest if available
+  const bt = analysis.backtest;
+  let expectancyNote = '';
+  if (bt && bt.trades >= 10) {
+    const exp = bt.expectancy;
+    if (exp > 0.005) expectancyNote = ` Historical expectancy on this ticker: +${(exp * 100).toFixed(2)}% per trade.`;
+    else if (exp < -0.005) expectancyNote = ` ⚠ Historical expectancy is NEGATIVE (${(exp * 100).toFixed(2)}%/trade). This setup has lost money on this ticker historically.`;
+    else expectancyNote = ` Historical expectancy near zero — marginal edge.`;
+  }
+
+  const note = `Risking $${riskDollars.toFixed(0)} (${riskPct}% of account). Stop placed ${stopReason}. Position value: $${positionValue.toLocaleString()}.${positionValue > accountSize ? ' ⚠ Requires margin — reduce shares.' : ''} ${volAdjustedSuggestion}${expectancyNote}`;
+
+  return {
+    entry: price, stop, target, shares, risk, riskDollars, note,
+    rMultiple: 2, volRatio, positionValue
+  };
+}
+
+// ---------- RENDER ----------
+
+let chart = null;
+
+function render(analysis) {
+  const { daily, weekly, intraday, sr, regime, mc, correl, sentiment, patterns, indicators, backtest, histMatch, dailyBars } = analysis;
+  const verdict = buildAdvisorVerdict(analysis);
+  const accountSize = parseFloat(document.getElementById('accountSize').value) || 10000;
+  const riskPct = parseFloat(document.getElementById('riskPct').value) || 1;
+  const plan = buildTradePlan(verdict, analysis, accountSize, riskPct);
+
+  // Verdict hero
+  const hero = document.getElementById('verdictHero');
+  hero.className = 'verdict-hero ' + verdict.tone;
+  const actionEl = document.getElementById('verdictAction');
+  actionEl.className = 'verdict-action ' + verdict.tone;
+  actionEl.textContent = verdict.action;
+  document.getElementById('verdictConfidence').textContent = verdict.subtitle;
+  document.getElementById('convictionFill').style.width = verdict.conviction.toFixed(0) + '%';
+
+  // Reasoning
+  const pts = document.getElementById('advisorPoints');
+  pts.innerHTML = '';
+  for (const p of verdict.points) {
+    const li = document.createElement('li');
+    const label = p.kind === 'pro' ? 'FOR' : p.kind === 'con' ? 'AGAINST' : p.kind === 'warn' ? 'CAUTION' : 'NOTE';
+    li.innerHTML = `<span class="icon ${p.kind}">${label}</span><span>${p.text}</span>`;
+    pts.appendChild(li);
+  }
+
+  // Category confluence chips
+  const conf = verdict.confluence;
+  const confRow = document.getElementById('confluenceRow');
+  confRow.innerHTML = '';
+  const catOrder = ['trend', 'momentum', 'volatility', 'volume'];
+  for (const cat of catOrder) {
+    const vote = conf.categoryVotes[cat];
+    const votes = conf.byCategory[cat] || [];
+    let signalClass = 'mixed';
+    let signalText = '—';
+    if (vote === 'bull') { signalClass = 'bull'; signalText = 'Bullish'; }
+    else if (vote === 'bear') { signalClass = 'bear'; signalText = 'Bearish'; }
+    else if (votes.length > 0) { signalClass = 'mixed'; signalText = 'Mixed'; }
+    else { signalText = 'No signal'; }
+    const chip = document.createElement('div');
+    chip.className = 'confluence-chip ' + signalClass;
+    chip.innerHTML = `
+      <div class="confluence-cat">${cat}</div>
+      <div class="confluence-signal ${signalClass}">${signalText}</div>
+    `;
+    confRow.appendChild(chip);
+  }
+
+  // Trade plan
+  const planDiv = document.getElementById('tradePlan');
+  if (plan) {
+    planDiv.classList.remove('hidden');
+    document.getElementById('planEntry').textContent = '$' + plan.entry.toFixed(2);
+    document.getElementById('planStop').textContent = '$' + plan.stop.toFixed(2);
+    document.getElementById('planTarget').textContent = '$' + plan.target.toFixed(2);
+    document.getElementById('planSize').textContent = plan.shares + ' sh';
+    document.getElementById('planNote').textContent = plan.note;
+  } else {
+    planDiv.classList.add('hidden');
+  }
+
+  // Invalidations
+  const invBlock = document.getElementById('invalidationsBlock');
+  const invList = document.getElementById('invalidationList');
+  if (verdict.invalidations && verdict.invalidations.length > 0) {
+    invBlock.classList.remove('hidden');
+    invList.innerHTML = '';
+    for (const cond of verdict.invalidations) {
+      const li = document.createElement('li');
+      li.textContent = cond;
+      invList.appendChild(li);
+    }
+  } else {
+    invBlock.classList.add('hidden');
+  }
+
+  // Timeframes
+  const tfGrid = document.getElementById('tfGrid');
+  tfGrid.innerHTML = '';
+  const tfCards = [
+    { title: 'Intraday', data: intraday },
+    { title: 'Daily', data: daily },
+    { title: 'Weekly', data: weekly },
+    { title: 'Alignment', data: null }
+  ];
+  const ups = [intraday, daily, weekly].filter(t => t.trend === 'up').length;
+  const downs = [intraday, daily, weekly].filter(t => t.trend === 'down').length;
+  for (const { title, data } of tfCards) {
+    const card = document.createElement('div');
+    card.className = 'tf-card';
+    if (data) {
+      const tclass = data.trend === 'up' ? 'up' : data.trend === 'down' ? 'down' : 'side';
+      const tword = data.trend === 'up' ? 'Uptrend' : data.trend === 'down' ? 'Downtrend' : 'Sideways';
+      card.innerHTML = `
+        <div class="tf-name">${title}</div>
+        <div class="tf-trend ${tclass}">${tword}</div>
+        <div class="tf-row"><span class="tf-row-label">Price</span><span class="tf-row-val">$${data.price?.toFixed(2) || '—'}</span></div>
+        <div class="tf-row"><span class="tf-row-label">20-MA</span><span class="tf-row-val">${data.sma20 ? '$' + data.sma20.toFixed(2) : '—'}</span></div>
+        <div class="tf-row"><span class="tf-row-label">RSI</span><span class="tf-row-val">${data.rsi ? data.rsi.toFixed(0) : '—'}</span></div>
+        <div class="tf-row"><span class="tf-row-label">20-bar momentum</span><span class="tf-row-val">${data.momentum ? data.momentum.toFixed(1) + '%' : '—'}</span></div>
+      `;
+    } else {
+      const alignWord = ups >= 2 ? 'Bullish' : downs >= 2 ? 'Bearish' : 'Mixed';
+      const alignClass = ups >= 2 ? 'up' : downs >= 2 ? 'down' : 'side';
+      card.innerHTML = `
+        <div class="tf-name">Alignment</div>
+        <div class="tf-trend ${alignClass}">${alignWord}</div>
+        <div class="tf-row"><span class="tf-row-label">Up trends</span><span class="tf-row-val">${ups}/3</span></div>
+        <div class="tf-row"><span class="tf-row-label">Down trends</span><span class="tf-row-val">${downs}/3</span></div>
+        <div class="tf-row"><span class="tf-row-label">Sideways</span><span class="tf-row-val">${3 - ups - downs}/3</span></div>
+        <div class="tf-row"><span class="tf-row-label">Confluence</span><span class="tf-row-val">${Math.max(ups, downs) >= 2 ? 'Yes' : 'No'}</span></div>
+      `;
+    }
+    tfGrid.appendChild(card);
+  }
+
+  // Chart + patterns + indicators — all driven by the timeframe switcher
+  setupTimeframeViews(analysis);
+
+  // Indicator list is now rendered by setupTimeframeViews() and re-rendered on tab switch.
+
+  // Patterns are now rendered by setupTimeframeViews() above — defaults to Daily tab,
+  // but user can switch to 1m / 5m / 15m / 30m / 1H / 4H / Weekly to scan each horizon.
+
+  // S/R
+  const srList = document.getElementById('srList');
+  srList.innerHTML = '';
+  const allLevels = [
+    ...sr.resistances.slice(0, 4).map(l => ({ ...l, type: 'RES' })),
+    { price: sr.currentPrice, type: 'NOW', touches: 0 },
+    ...sr.supports.slice(0, 4).map(l => ({ ...l, type: 'SUP' }))
+  ].sort((a, b) => b.price - a.price);
+  for (const lv of allLevels) {
+    const div = document.createElement('div');
+    const cls = lv.type === 'NOW' ? 'current' : lv.type === 'RES' ? 'res' : 'sup';
+    div.className = 'sr-level ' + cls;
+    const dist = lv.type === 'NOW' ? 'CURRENT' : (((lv.price - sr.currentPrice) / sr.currentPrice) * 100).toFixed(2) + '%';
+    const strength = lv.type === 'NOW' ? '' : `${lv.touches} touch${lv.touches === 1 ? '' : 'es'}`;
+    div.innerHTML = `
+      <span class="type">${lv.type}</span>
+      <span class="strength">${strength}</span>
+      <span class="dist">${dist}</span>
+      <span class="price">$${lv.price.toFixed(2)}</span>
+    `;
+    srList.appendChild(div);
+  }
+
+  // Regime
+  document.getElementById('regimeName').textContent = regime.name;
+  document.getElementById('regimeDesc').textContent = regime.desc;
+  document.getElementById('regimeATR').textContent = regime.atr ? regime.atr.toFixed(2) : '—';
+  document.getElementById('regimeATRpct').textContent = regime.atrPct ? regime.atrPct.toFixed(2) + '%' : '—';
+  document.getElementById('regimeADX').textContent = regime.adx ? regime.adx.toFixed(0) : '—';
+
+  // Correlation
+  const corrBox = document.getElementById('correlationBox');
+  if (correl.r == null) {
+    corrBox.innerHTML = '<div class="muted">Not enough data.</div>';
+  } else {
+    const interpret = Math.abs(correl.r) > 0.7 ? 'Strong' : Math.abs(correl.r) > 0.4 ? 'Moderate' : 'Weak';
+    const direction = correl.r > 0 ? 'positive' : 'negative';
+    corrBox.innerHTML = `
+      <div class="regime-stats" style="margin-bottom: 16px;">
+        <div class="regime-stat"><div class="regime-stat-label">Correlation (r)</div><div class="regime-stat-val">${correl.r.toFixed(2)}</div></div>
+        <div class="regime-stat"><div class="regime-stat-label">Beta vs SPY</div><div class="regime-stat-val">${correl.beta.toFixed(2)}</div></div>
+        <div class="regime-stat"><div class="regime-stat-label">Window</div><div class="regime-stat-val">${correl.n}d</div></div>
+      </div>
+      <p class="small" style="font-family: 'Cormorant Garamond', serif; font-style: italic; line-height: 1.6;">
+        ${interpret} ${direction} relationship with the broader market. Beta of ${correl.beta.toFixed(2)} means this stock tends to move
+        ${correl.beta > 1 ? 'more' : 'less'} than SPY in percentage terms. ${Math.abs(correl.r) > 0.7 ? 'Much of this ticker\'s movement reflects market direction — consider whether your thesis is stock-specific or just a bet on the index.' : 'Meaningful idiosyncratic movement — fundamentals and catalysts matter here.'}
+      </p>
+    `;
+  }
+
+  // Monte Carlo
+  const mcBox = document.getElementById('mcBox');
+  mcBox.innerHTML = `
+    <div class="mc-stats">
+      <div class="mc-stat">
+        <div class="mc-stat-label">Median outcome (20d)</div>
+        <div class="mc-stat-val ${mc.p50_ret >= 0 ? 'pos' : 'neg'}">${(mc.p50_ret * 100).toFixed(1)}%</div>
+      </div>
+      <div class="mc-stat">
+        <div class="mc-stat-label">5th percentile</div>
+        <div class="mc-stat-val neg">${(mc.p5_ret * 100).toFixed(1)}%</div>
+      </div>
+      <div class="mc-stat">
+        <div class="mc-stat-label">95th percentile</div>
+        <div class="mc-stat-val pos">+${(mc.p95_ret * 100).toFixed(1)}%</div>
+      </div>
+      <div class="mc-stat">
+        <div class="mc-stat-label">Probability of loss</div>
+        <div class="mc-stat-val">${(mc.probLoss * 100).toFixed(0)}%</div>
+      </div>
+      <div class="mc-stat">
+        <div class="mc-stat-label">Median max drawdown</div>
+        <div class="mc-stat-val">${(mc.medianDD * 100).toFixed(1)}%</div>
+      </div>
+      <div class="mc-stat">
+        <div class="mc-stat-label">Annualized vol</div>
+        <div class="mc-stat-val">${(mc.annualVol * 100).toFixed(0)}%</div>
+      </div>
+    </div>
+    <p class="small muted" style="margin-top: 14px; font-style: italic;">
+      Caveat: Monte Carlo assumes returns are normally distributed and independent. Real markets have fat tails —
+      the true worst case is typically worse than the 5th-percentile shown above. Use this as a rough risk frame, not a guarantee.
+    </p>
+  `;
+
+  // Backtest
+  const btBox = document.getElementById('backtestBox');
+  if (!backtest) {
+    btBox.innerHTML = '<div class="muted" style="padding: 20px; text-align: center; font-style: italic;">Insufficient data for backtest (need 80+ bars).</div>';
+  } else if (backtest.trades === 0) {
+    btBox.innerHTML = '<div class="muted" style="padding: 20px; font-style: italic;">The consensus strategy produced zero trade signals on this ticker. Either very selective, or the setup conditions never aligned — check a more actively-trending stock.</div>';
+  } else {
+    const stratRet = (backtest.totalReturn * 100).toFixed(1);
+    const bhRet = (backtest.buyHoldReturn * 100).toFixed(1);
+    const trades = backtest.trades;
+
+    // HONEST verdict logic
+    // Rule 1: <10 trades = statistically meaningless, no conclusion
+    // Rule 2: Both negative but strategy less-negative ≠ "beating" buy-hold
+    // Rule 3: Need positive absolute return + profit factor > 1.3 to claim real edge
+    // Rule 4: "Cash is defensive" when strategy mostly stays flat during declines
+    let verdictClass, verdictText;
+    const stratAbsolute = backtest.totalReturn;
+    const bhAbsolute = backtest.buyHoldReturn;
+
+    if (trades < 5) {
+      verdictClass = 'neutral';
+      verdictText = `⚠ Only ${trades} trade${trades === 1 ? '' : 's'} in the historical window — this is statistically meaningless. ${trades} trade${trades === 1 ? ' is' : 's are'} a coin flip, not an edge. The "strategy return" shown is not a reliable indicator of future performance. You need 30+ trades across varied market conditions to draw any conclusion, and even that is a minimum.`;
+    } else if (trades < 10) {
+      verdictClass = 'neutral';
+      verdictText = `⚠ Small sample: ${trades} trades. Not enough for statistical confidence — any "edge" here could easily be randomness. Treat results as directional only.`;
+    } else if (stratAbsolute < 0 && bhAbsolute < 0) {
+      // Both lose money — this is NOT a win
+      verdictClass = 'neg';
+      if (stratAbsolute > bhAbsolute) {
+        verdictText = `Strategy lost ${Math.abs(stratAbsolute * 100).toFixed(1)}% while buy-and-hold lost ${Math.abs(bhAbsolute * 100).toFixed(1)}%. "Less bad" is not an edge — both approaches lost money. The strategy mostly stayed in cash during the decline, which protected capital but doesn't prove the entry rules are predictive. On a stock that's now bottoming, the strategy's caution may actually be working against you.`;
+      } else {
+        verdictText = `Both strategy and buy-and-hold lost money on this ticker. Active trading amplified the losses.`;
+      }
+    } else if (stratAbsolute > 0 && backtest.profitFactor > 1.5 && stratAbsolute > bhAbsolute) {
+      verdictClass = 'pos';
+      verdictText = `Strategy produced real alpha: +${stratRet}% over ${trades} trades vs buy-and-hold ${bhRet}%. Profit factor ${backtest.profitFactor.toFixed(2)} suggests genuine edge, not noise. Still validate with more recent data before scaling up.`;
+    } else if (stratAbsolute > 0 && stratAbsolute > bhAbsolute) {
+      verdictClass = 'neutral';
+      verdictText = `Strategy made money (+${stratRet}%) and outperformed buy-and-hold (${bhRet}%). Profit factor ${backtest.profitFactor?.toFixed(2) || '—'} is modest — real-world costs (commissions, slippage, taxes) could eliminate this edge.`;
+    } else if (stratAbsolute > 0) {
+      verdictClass = 'neutral';
+      verdictText = `Strategy made money (+${stratRet}%) but underperformed buy-and-hold (+${bhRet}%). Active trading added complexity without adding return here.`;
+    } else {
+      verdictClass = 'neg';
+      verdictText = `Strategy lost ${Math.abs(stratAbsolute * 100).toFixed(1)}% while buy-and-hold returned +${bhRet}%. The strategy has destroyed value on this ticker historically — most important finding the backtest can produce.`;
+    }
+
+    btBox.innerHTML = `
+      <div class="bt-headline">
+        <div class="bt-headline-item">
+          <div class="bt-stat-label">Strategy return</div>
+          <div class="bt-stat-val ${backtest.totalReturn >= 0 ? 'pos' : 'neg'}">${stratRet}%</div>
+        </div>
+        <div class="bt-headline-item">
+          <div class="bt-stat-label">Buy &amp; hold</div>
+          <div class="bt-stat-val ${backtest.buyHoldReturn >= 0 ? 'pos' : 'neg'}">${bhRet}%</div>
+        </div>
+      </div>
+      <div class="bt-stats">
+        <div class="bt-stat">
+          <div class="bt-stat-label">Trades</div>
+          <div class="bt-stat-val ${trades >= 10 ? '' : 'neg'}">${trades}</div>
+        </div>
+        <div class="bt-stat">
+          <div class="bt-stat-label">Win rate</div>
+          <div class="bt-stat-val ${trades >= 5 ? (backtest.winRate >= 0.5 ? 'pos' : 'neg') : 'mute'}">${trades >= 1 ? (backtest.winRate * 100).toFixed(0) + '%' : '—'}</div>
+        </div>
+        <div class="bt-stat">
+          <div class="bt-stat-label">Profit factor</div>
+          <div class="bt-stat-val ${trades >= 5 && backtest.profitFactor > 1.3 ? 'pos' : trades >= 5 && backtest.profitFactor < 1 ? 'neg' : 'mute'}">${backtest.profitFactor ? backtest.profitFactor.toFixed(2) : '—'}</div>
+        </div>
+        <div class="bt-stat">
+          <div class="bt-stat-label">Max DD</div>
+          <div class="bt-stat-val neg">-${(backtest.maxDD * 100).toFixed(1)}%</div>
+        </div>
+      </div>
+      <div class="bt-verdict ${verdictClass}">${verdictText}</div>
+      <p class="small muted" style="margin-top: 12px; font-style: italic;">
+        Excludes commissions, slippage, and bid-ask spread. Real results would be worse.
+        Strategy: enter long when SMA + EMA + MACD all bullish; exit on 1.5-ATR stop, 2R target, or trend reversal.
+      </p>
+    `;
+  }
+
+  // Historical match
+  const hmBox = document.getElementById('histMatchBox');
+  if (!histMatch) {
+    hmBox.innerHTML = '<div class="muted" style="padding: 20px; text-align: center; font-style: italic;">Insufficient history for pattern matching.</div>';
+  } else if (histMatch.insufficientData) {
+    hmBox.innerHTML = `<div class="muted" style="padding: 20px; font-style: italic;">Only ${histMatch.count} similar past setups found. Sample too small for calibration. Current conditions may be genuinely unusual.</div>`;
+  } else {
+    const wr = histMatch.winRate;
+    const wrClass = wr > 0.6 ? 'pos' : wr < 0.4 ? 'neg' : 'neu';
+    const interp = wr > 0.65 ? 'Historically favorable — but small-sample bias is real'
+                 : wr > 0.55 ? 'Modestly favorable outcomes'
+                 : wr < 0.35 ? 'Historically unfavorable — past precedent says avoid'
+                 : wr < 0.45 ? 'Modestly unfavorable historical outcomes'
+                 : 'Roughly coin-flip — no clear historical edge';
+    hmBox.innerHTML = `
+      <div class="hm-display">
+        <div class="hm-winrate ${wrClass}">${(wr * 100).toFixed(0)}%<em> profitable</em></div>
+        <div class="hm-subtitle">${histMatch.count} similar setups · ${histMatch.horizon}-day horizon</div>
+      </div>
+      <div class="hm-metrics">
+        <div class="hm-metric">
+          <div class="bt-stat-label">Avg return</div>
+          <div class="bt-stat-val ${histMatch.avgReturn >= 0 ? 'pos' : 'neg'}">${(histMatch.avgReturn * 100).toFixed(2)}%</div>
+        </div>
+        <div class="hm-metric">
+          <div class="bt-stat-label">Median return</div>
+          <div class="bt-stat-val ${histMatch.medianReturn >= 0 ? 'pos' : 'neg'}">${(histMatch.medianReturn * 100).toFixed(2)}%</div>
+        </div>
+        <div class="hm-metric">
+          <div class="bt-stat-label">Horizon</div>
+          <div class="bt-stat-val">${histMatch.horizon}d</div>
+        </div>
+      </div>
+      <p class="small muted" style="font-style: italic;">
+        ${interp}. This uses fingerprint distance over trend ratio, RSI, and Bollinger position — closest ${histMatch.count} historical matches, their subsequent ${histMatch.horizon}-day returns. Calibrates displayed conviction.
+      </p>
+    `;
+  }
+
+  // Fundamentals
+  renderFundamentals(analysis.fundamentals);
+
+  // News
+  const newsList = document.getElementById('newsList');
+  newsList.innerHTML = '';
+  if (!sentiment.items.length) {
+    document.getElementById('newsSection').classList.add('hidden');
+  } else {
+    document.getElementById('newsSection').classList.remove('hidden');
+    document.getElementById('sentimentValue').textContent = sentiment.label;
+    const badge = document.getElementById('sentimentBadge');
+    badge.textContent = sentiment.score > 0.2 ? 'BULLISH' : sentiment.score < -0.2 ? 'BEARISH' : 'NEUTRAL';
+    badge.className = 'badge ' + (sentiment.score > 0.2 ? 'bull' : sentiment.score < -0.2 ? 'bear' : 'neutral');
+    for (const n of sentiment.items) {
+      const item = document.createElement('div');
+      const cls = n.score > 0 ? 'pos' : n.score < 0 ? 'neg' : 'neu';
+      item.className = 'news-item ' + cls;
+      const scoreCls = n.score > 0 ? 'bull' : n.score < 0 ? 'bear' : 'neutral';
+      const scoreText = n.score > 0 ? '+' + n.score : n.score;
+      item.innerHTML = `
+        <div>
+          <div class="news-title"><a href="${n.url}" target="_blank" rel="noopener">${n.title}</a></div>
+          <div class="news-meta">${n.source || 'Unknown'} · ${n.time.toLocaleString()}</div>
+        </div>
+        <span class="news-score ${scoreCls}" style="color: var(--${n.score > 0 ? 'good' : n.score < 0 ? 'danger' : 'muted'}); border-color: var(--${n.score > 0 ? 'good' : n.score < 0 ? 'danger' : 'muted'});">${scoreText}</span>
+      `;
+      newsList.appendChild(item);
+    }
+  }
+}
+
+function renderFundamentals(fund) {
+  const section = document.getElementById('fundamentalsSection');
+  const box = document.getElementById('fundamentalsBox');
+  if (!fund) {
+    box.innerHTML = `<div class="fund-nodata">
+      No fundamental data available. Add a Finnhub API key (free at finnhub.io) in the settings above and re-run the analysis to unlock valuation and quality scoring.
+    </div>`;
+    return;
+  }
+
+  const m = fund.metrics;
+  const p = fund.profile;
+
+  const scoreClass = (s) => s >= 7 ? 'high' : s >= 4 ? 'mid' : 'low';
+  const fmt = (v, digits = 2) => v == null ? '—' : v.toFixed(digits);
+  const fmtPct = (v, digits = 1) => v == null ? '—' : v.toFixed(digits) + '%';
+  // Finnhub returns market cap in MILLIONS of USD
+  const fmtMarketCap = (v) => {
+    if (v == null) return '—';
+    if (v >= 1000000) return '$' + (v / 1000000).toFixed(2) + 'T';
+    if (v >= 1000) return '$' + (v / 1000).toFixed(2) + 'B';
+    return '$' + v.toFixed(0) + 'M';
+  };
+
+  const mcapFmt = fmtMarketCap(p.marketCapitalization);
+
+  // 52-week range marker position
+  let markerPos = null;
+  if (m.high52 && m.low52) {
+    const range = m.high52 - m.low52;
+    if (range > 0) {
+      const price = window._lastAnalysis?.dailyBars?.[window._lastAnalysis.dailyBars.length - 1]?.close;
+      if (price) markerPos = Math.max(2, Math.min(98, ((price - m.low52) / range) * 100));
+    }
+  }
+
+  // Analyst bar proportions
+  const a = fund.analyst;
+  const totalA = a.total || 1;
+  const buyPct = (a.buy / totalA) * 100;
+  const holdPct = (a.hold / totalA) * 100;
+  const sellPct = (a.sell / totalA) * 100;
+
+  // Contrarian box class
+  let cBoxClass = 'neutral';
+  if (fund.contrarianLabel.includes('Strong') || fund.contrarianLabel.includes('Mild contrarian')) cBoxClass = 'opportunity';
+  else if (fund.contrarianLabel.includes('trap') || fund.contrarianLabel.includes('worst-of-both')) cBoxClass = 'trap';
+
+  // Quality reason snippet
+  const qualNote = fund.qualityReasons.length ? fund.qualityReasons.slice(0, 2).join(', ') : 'limited data';
+  const valNote = fund.valuationReasons.length ? fund.valuationReasons.slice(0, 2).join(', ') : 'limited data';
+
+  // Drawdown note
+  let ddNote = '';
+  if (m.drawdownFromHigh != null) {
+    if (m.drawdownFromHigh < -40) ddNote = `Deeply drawn down — ${fmtPct(Math.abs(m.drawdownFromHigh), 0)} off high`;
+    else if (m.drawdownFromHigh < -20) ddNote = `Significant drawdown from high`;
+    else if (m.drawdownFromHigh < -5) ddNote = `Modest drawdown`;
+    else ddNote = `Near 52-week high`;
+  }
+
+  box.innerHTML = `
+    <div class="fund-header">
+      <div>
+        <div class="fund-name">${p.name || '—'}</div>
+        <div class="fund-industry">${p.finnhubIndustry || p.exchange || ''} ${p.country ? '· ' + p.country : ''}</div>
+      </div>
+      <div class="fund-mcap">
+        Market cap
+        <span class="fund-mcap-val">${mcapFmt}</span>
+      </div>
+    </div>
+
+    <div class="fund-scorebar">
+      <div class="fund-score-cell">
+        <div class="fund-score-label">Business quality</div>
+        <div class="fund-score-ring ${scoreClass(fund.qualityScore)}">${fund.qualityScore.toFixed(1)}<em>/10</em></div>
+        <ul class="fund-score-breakdown">
+          ${(fund.qualityEval || []).map(e => `
+            <li class="fund-eval-row ${e.impact === '0' ? 'neutral' : e.impact.startsWith('+') ? 'positive' : 'negative'}">
+              <span class="fund-eval-metric">${e.metric}</span>
+              <span class="fund-eval-value">${e.value}</span>
+              <span class="fund-eval-impact">${e.impact}</span>
+              <span class="fund-eval-verdict">${e.verdict}</span>
+            </li>
+          `).join('')}
+        </ul>
+      </div>
+      <div class="fund-score-cell">
+        <div class="fund-score-label">Valuation</div>
+        <div class="fund-score-ring ${scoreClass(fund.valuationScore)}">${fund.valuationScore.toFixed(1)}<em>/10</em></div>
+        <ul class="fund-score-breakdown">
+          ${(fund.valuationEval || []).map(e => `
+            <li class="fund-eval-row ${e.impact === '0' ? 'neutral' : e.impact.startsWith('+') ? 'positive' : 'negative'}">
+              <span class="fund-eval-metric">${e.metric}</span>
+              <span class="fund-eval-value">${e.value}</span>
+              <span class="fund-eval-impact">${e.impact}</span>
+              <span class="fund-eval-verdict">${e.verdict}</span>
+            </li>
+          `).join('')}
+        </ul>
+      </div>
+      <div class="fund-score-cell">
+        <div class="fund-score-label">Drawdown</div>
+        <div class="fund-score-ring ${scoreClass(fund.drawdownScore)}">${fund.drawdownScore.toFixed(1)}<em>/10</em></div>
+        <div class="fund-score-note">${ddNote}</div>
+      </div>
+    </div>
+
+    <div class="fund-contrarian ${cBoxClass}">
+      <span class="fund-contrarian-label">Opportunity assessment</span>
+      ${fund.contrarianLabel}. ${
+        cBoxClass === 'opportunity' ? 'Quality business at depressed prices — classic patient-buyer setup. Consider small starter position with willingness to add if it falls further.'
+        : cBoxClass === 'trap' ? 'Cheap for a reason. Deep drawdown without underlying quality often leads to further decline — the stock can keep getting cheaper until the business problems resolve.'
+        : 'No clear edge from fundamentals. Technical read should dominate the decision.'
+      }
+    </div>
+
+    <div class="fund-metrics">
+      <div class="fund-metric">
+        <div class="fund-metric-label">P/E (TTM)</div>
+        <div class="fund-metric-val ${m.pe && m.pe > 0 && m.pe < 20 ? 'pos' : m.pe && m.pe > 40 ? 'neg' : 'mute'}">${m.pe == null ? '—' : m.pe < 0 ? 'N/A' : fmt(m.pe, 1)}</div>
+      </div>
+      <div class="fund-metric">
+        <div class="fund-metric-label">P/S (TTM)</div>
+        <div class="fund-metric-val ${m.ps && m.ps < 3 ? 'pos' : m.ps && m.ps > 10 ? 'neg' : 'mute'}">${fmt(m.ps, 2)}</div>
+      </div>
+      <div class="fund-metric">
+        <div class="fund-metric-label">P/B</div>
+        <div class="fund-metric-val ${m.pb && m.pb < 2 ? 'pos' : m.pb && m.pb > 8 ? 'neg' : 'mute'}">${fmt(m.pb, 2)}</div>
+      </div>
+      <div class="fund-metric">
+        <div class="fund-metric-label">Rev growth (YoY)</div>
+        <div class="fund-metric-val ${m.revGrowthTTM > 15 ? 'pos' : m.revGrowthTTM < 0 ? 'neg' : 'mute'}">${fmtPct(m.revGrowthTTM)}</div>
+      </div>
+      <div class="fund-metric">
+        <div class="fund-metric-label">Gross margin</div>
+        <div class="fund-metric-val ${m.grossMargin > 50 ? 'pos' : m.grossMargin < 20 ? 'neg' : 'mute'}">${fmtPct(m.grossMargin, 0)}</div>
+      </div>
+      <div class="fund-metric">
+        <div class="fund-metric-label">Op. margin</div>
+        <div class="fund-metric-val ${m.operatingMargin > 20 ? 'pos' : m.operatingMargin < 0 ? 'neg' : 'mute'}">${fmtPct(m.operatingMargin, 0)}</div>
+      </div>
+      <div class="fund-metric">
+        <div class="fund-metric-label">ROE</div>
+        <div class="fund-metric-val ${m.roe > 15 ? 'pos' : m.roe < 0 ? 'neg' : 'mute'}">${fmtPct(m.roe, 1)}</div>
+      </div>
+      <div class="fund-metric">
+        <div class="fund-metric-label">Debt / Equity</div>
+        <div class="fund-metric-val ${m.debtToEquity != null && m.debtToEquity < 100 ? 'pos' : m.debtToEquity > 300 ? 'neg' : 'mute'}">${fmt(m.debtToEquity, 0)}${m.debtToEquity != null ? '%' : ''}</div>
+      </div>
+    </div>
+
+    ${m.high52 && m.low52 ? `
+    <div class="fund-range-wrap">
+      <div class="fund-range-title">52-week range</div>
+      <div class="fund-range-bar">
+        ${markerPos != null ? `<div class="fund-range-marker" style="left: ${markerPos}%;" data-label="$${(window._lastAnalysis?.dailyBars?.[window._lastAnalysis.dailyBars.length - 1]?.close || 0).toFixed(2)}"></div>` : ''}
+      </div>
+      <div class="fund-range-ends">
+        <span>Low $${fmt(m.low52)}</span>
+        <span>High $${fmt(m.high52)}</span>
+      </div>
+      ${m.drawdownFromHigh != null ? `<div class="fund-analyst-target">${m.drawdownFromHigh.toFixed(1)}% from high · ${m.upFromLow?.toFixed(1)}% above low</div>` : ''}
+    </div>
+    ` : ''}
+
+    ${a.total > 0 ? `
+    <div class="fund-analyst">
+      <div class="fund-range-title">Analyst consensus (${a.total} analysts)</div>
+      <div class="fund-analyst-bar">
+        ${a.buy > 0 ? `<div class="fund-analyst-buy" style="width: ${buyPct}%" title="${a.buy} Buy"></div>` : ''}
+        ${a.hold > 0 ? `<div class="fund-analyst-hold" style="width: ${holdPct}%" title="${a.hold} Hold"></div>` : ''}
+        ${a.sell > 0 ? `<div class="fund-analyst-sell" style="width: ${sellPct}%" title="${a.sell} Sell"></div>` : ''}
+      </div>
+      <div class="fund-analyst-legend">
+        <span style="color: var(--good);">● Buy: ${a.buy} (${buyPct.toFixed(0)}%)</span>
+        <span style="color: var(--muted);">● Hold: ${a.hold} (${holdPct.toFixed(0)}%)</span>
+        <span style="color: var(--danger);">● Sell: ${a.sell} (${sellPct.toFixed(0)}%)</span>
+      </div>
+    </div>
+    ` : ''}
+  `;
+}
+
+// ---------- MULTI-TIMEFRAME CHART + PATTERN SWITCHER ----------
+// Lets the user flip the chart + pattern detector between 1m / 15m / 1H / 4H / Daily / Weekly.
+// 1H and 4H are aggregated from whatever intraday interval was fetched.
+
+function aggregateBars(bars, groupSize) {
+  if (!bars || bars.length === 0) return [];
+  if (groupSize <= 1) return bars.slice();
+  const out = [];
+  // Group from the END backward so the most recent bar is always a complete group
+  // (better than left-grouping which leaves a stale partial bar at the front)
+  const remainder = bars.length % groupSize;
+  const start = remainder; // skip first `remainder` bars so groups align to the latest bar
+  for (let i = start; i < bars.length; i += groupSize) {
+    const chunk = bars.slice(i, i + groupSize);
+    if (chunk.length === 0) continue;
+    out.push({
+      time: chunk[0].time,
+      open: chunk[0].open,
+      high: Math.max.apply(null, chunk.map(b => b.high)),
+      low: Math.min.apply(null, chunk.map(b => b.low)),
+      close: chunk[chunk.length - 1].close,
+      volume: chunk.reduce((s, b) => s + (b.volume || 0), 0)
+    });
+  }
+  return out;
+}
+
+function buildTimeframeViews(analysis) {
+  const intradayInterval = analysis.intradayInterval || '15min';
+  const intradayMin = parseInt(intradayInterval) || 15;
+  const intradayBars = analysis.intradayBars || [];
+  const dailyBars = analysis.dailyBars || [];
+  const weeklyBars = analysis.weeklyBars || [];
+  const views = [];
+
+  // All intraday timeframes we're willing to offer, in minutes.
+  // We include a tab for each target that is >= the native fetched interval.
+  // Smaller than native can't be derived (you can't aggregate 15m down to 5m).
+  const intraTargets = [
+    { min: 1,   label: '1m' },
+    { min: 5,   label: '5m' },
+    { min: 15,  label: '15m' },
+    { min: 30,  label: '30m' },
+    { min: 60,  label: '1H' },
+    { min: 240, label: '4H' }
+  ];
+
+  for (const t of intraTargets) {
+    if (t.min < intradayMin) continue; // can't aggregate downward
+
+    if (t.min === intradayMin) {
+      // Native intraday view — no aggregation needed
+      if (intradayBars.length >= 10) {
+        views.push({
+          key: 'native-' + t.min,
+          label: t.label,
+          bars: intradayBars,
+          desc: `${t.label} bars · ${intradayBars.length} bars (native fetch)`
+        });
+      }
+    } else {
+      // Aggregated view — need at least groupSize*3 raw bars to make it meaningful
+      const groupSize = Math.round(t.min / intradayMin);
+      const minBarsNeeded = Math.max(10, groupSize * 3);
+      if (intradayBars.length >= minBarsNeeded) {
+        const agg = aggregateBars(intradayBars, groupSize);
+        if (agg.length >= 6) {
+          views.push({
+            key: 'agg-' + t.min,
+            label: t.label,
+            bars: agg,
+            desc: `${t.label} bars · aggregated from ${intradayMin}m · ${agg.length} bars`
+          });
+        }
+      }
+    }
+  }
+
+  // Daily (anchor timeframe used by the advisor's verdict + trade plan)
+  if (dailyBars.length >= 10) {
+    views.push({
+      key: 'daily',
+      label: 'Daily',
+      bars: dailyBars,
+      desc: `Daily bars · ${dailyBars.length} bars · anchor timeframe for advisor verdict`
+    });
+  }
+
+  // Weekly
+  if (weeklyBars.length >= 10) {
+    views.push({
+      key: 'weekly',
+      label: 'Weekly',
+      bars: weeklyBars,
+      desc: `Weekly bars · ${weeklyBars.length} bars`
+    });
+  }
+
+  return views;
+}
+
+// State for the switcher
+let _timeframeViews = [];
+let _activeTfIndex = 0;
+
+function setupTimeframeViews(analysis) {
+  _timeframeViews = buildTimeframeViews(analysis);
+  if (_timeframeViews.length === 0) return;
+
+  // Default to Daily (matches the original single-timeframe behaviour)
+  let defaultIdx = _timeframeViews.findIndex(v => v.key === 'daily');
+  if (defaultIdx === -1) defaultIdx = _timeframeViews.length - 1;
+  _activeTfIndex = defaultIdx;
+
+  renderTimeframeTabs();
+  renderTimeframeView();
+}
+
+function renderTimeframeTabs() {
+  const tabs = document.getElementById('tfTabs');
+  if (!tabs) return;
+  tabs.innerHTML = '';
+  _timeframeViews.forEach((v, i) => {
+    // Pre-compute bias for this timeframe so we can put a dot on the tab
+    const pats = detectPatterns(v.bars);
+    const bulls = pats.filter(p => p.bias === 'bull').length;
+    const bears = pats.filter(p => p.bias === 'bear').length;
+    let dotCls = '';
+    if (bulls > bears) dotCls = 'bull';
+    else if (bears > bulls) dotCls = 'bear';
+
+    const btn = document.createElement('button');
+    const isActive = i === _activeTfIndex;
+    btn.className = 'tf-tab' + (isActive ? ' active' : '')
+      + (isActive && dotCls === 'bull' ? ' bull-active' : '')
+      + (isActive && dotCls === 'bear' ? ' bear-active' : '');
+    btn.innerHTML = v.label + (dotCls ? ` <span class="tf-dot ${dotCls}"></span>` : '');
+    btn.title = `${v.label}: ${bulls} bullish / ${bears} bearish pattern${(bulls + bears) === 1 ? '' : 's'}`;
+    btn.onclick = () => {
+      _activeTfIndex = i;
+      renderTimeframeTabs();
+      renderTimeframeView();
+    };
+    tabs.appendChild(btn);
+  });
+}
+
+function renderTimeframeView() {
+  const view = _timeframeViews[_activeTfIndex];
+  if (!view || !view.bars || view.bars.length < 5) return;
+
+  const bars = view.bars;
+  const sr = findSwingLevels(bars);
+
+  // Update the chart subhead
+  const chartSub = document.getElementById('chartSub');
+  if (chartSub) chartSub.textContent = view.desc;
+
+  // Render the chart itself
+  renderChart(bars, sr);
+
+  // Detect patterns on THIS timeframe
+  const patterns = detectPatterns(bars);
+  const bulls = patterns.filter(p => p.bias === 'bull').length;
+  const bears = patterns.filter(p => p.bias === 'bear').length;
+  const neuts = patterns.filter(p => p.bias === 'neutral').length;
+
+  // Bias chip next to "Price action" title
+  const biasChip = document.getElementById('tfBias');
+  if (biasChip) {
+    let bias = 'neutral', label = 'Mixed / neutral';
+    if (bulls > bears) { bias = 'bull'; label = `Bullish bias (${bulls}–${bears})`; }
+    else if (bears > bulls) { bias = 'bear'; label = `Bearish bias (${bears}–${bulls})`; }
+    else if (bulls === 0 && bears === 0) { label = 'No patterns'; }
+    biasChip.style.display = 'inline-block';
+    biasChip.className = 'tf-bias ' + bias;
+    biasChip.textContent = label;
+  }
+
+  // Pattern subhead
+  const patternSub = document.getElementById('patternSub');
+  if (patternSub) patternSub.textContent = `${view.label} timeframe · scanning last 10 bars`;
+
+  // Summary strip
+  const summary = document.getElementById('patternSummary');
+  if (summary) {
+    summary.innerHTML = `
+      <div class="pattern-summary-cell">
+        <div class="pattern-summary-count bull">${bulls}</div>
+        <div class="pattern-summary-label">Bullish</div>
+      </div>
+      <div class="pattern-summary-cell">
+        <div class="pattern-summary-count bear">${bears}</div>
+        <div class="pattern-summary-label">Bearish</div>
+      </div>
+      <div class="pattern-summary-cell">
+        <div class="pattern-summary-count neutral">${neuts}</div>
+        <div class="pattern-summary-label">Neutral</div>
+      </div>
+    `;
+  }
+
+  // Pattern list
+  const patList = document.getElementById('patternList');
+  if (patList) {
+    patList.innerHTML = '';
+    if (patterns.length === 0) {
+      patList.innerHTML = '<div class="muted small" style="padding:16px; text-align:center; font-style:italic;">No notable candlestick patterns on this timeframe.</div>';
+    } else {
+      for (const p of patterns.slice(0, 6)) {
+        const item = document.createElement('div');
+        item.className = 'pattern-item';
+        item.innerHTML = `
+          <div>
+            <div class="pattern-name">${p.name}</div>
+            <div class="pattern-desc">${p.desc} · ${p.barsAgo === 0 ? 'latest bar' : p.barsAgo + ' bars ago'}</div>
+          </div>
+          <div></div>
+          <div class="badge ${p.bias === 'bull' ? 'bull' : p.bias === 'bear' ? 'bear' : 'neutral'}">${p.bias}</div>
+        `;
+        patList.appendChild(item);
+      }
+    }
+  }
+
+  // ---- Technical indicators, re-computed for this timeframe (click to expand explainer) ----
+  const indicatorSub = document.getElementById('indicatorSub');
+  const indList = document.getElementById('indicatorList');
+  if (indList) {
+    indList.innerHTML = '';
+
+    // Most indicators need at least ~30 bars to be meaningful.
+    if (bars.length < 30) {
+      if (indicatorSub) indicatorSub.textContent = `${view.label} timeframe · only ${bars.length} bars available`;
+      indList.innerHTML = `<div class="muted small" style="padding:16px; text-align:center; font-style:italic;">Not enough bars on this timeframe to compute meaningful indicators. Need at least 30; have ${bars.length}.</div>`;
+    } else {
+      if (indicatorSub) indicatorSub.textContent = `${view.label} timeframe · recomputed from ${bars.length} bars · click any row for explanation`;
+      const tfIndicators = buildIndicators(bars);
+      tfIndicators.forEach((ind, idx) => {
+        const row = document.createElement('div');
+        row.className = 'ind-row';
+        const safeVal = String(ind.value).replace(/undefined/g, '—').replace(/NaN/g, '—');
+        const explainerId = `explainer-${view.key}-${idx}`;
+        row.innerHTML = `
+          <div>
+            <div class="ind-name">${ind.name}</div>
+            <div class="ind-desc">${ind.desc}</div>
+          </div>
+          <div class="ind-val">${safeVal}</div>
+          <div class="badge ${ind.signal}">${ind.signal}</div>
+        `;
+        row.addEventListener('click', () => {
+          const existing = document.getElementById(explainerId);
+          if (existing) { existing.remove(); return; }
+          // Close any other open explainer first
+          indList.querySelectorAll('.ind-explainer').forEach(e => e.remove());
+          const exp = document.createElement('div');
+          exp.id = explainerId;
+          exp.className = 'ind-explainer';
+          exp.innerHTML = ind.explainer || 'No detailed explanation available for this indicator.';
+          row.appendChild(exp);
+        });
+        indList.appendChild(row);
+      });
+    }
+  }
+
+  // ---- Market structure + Chart patterns, also re-computed for this timeframe ----
+  const structureSub = document.getElementById('structureSub');
+  if (structureSub) structureSub.textContent = `${view.label} timeframe · swing structure and multi-bar formations from ${bars.length} bars`;
+
+  // Market structure box
+  const structureBox = document.getElementById('structureBox');
+  if (structureBox) {
+    if (bars.length < 20) {
+      structureBox.innerHTML = `<div class="muted small" style="padding:16px; text-align:center; font-style:italic;">Need at least 20 bars to classify structure; have ${bars.length}.</div>`;
+    } else {
+      const struct = detectMarketStructure(bars);
+      if (struct) {
+        structureBox.innerHTML = `
+          <div class="structure-hero ${struct.bias}">
+            <div class="structure-label">Current structure</div>
+            <div class="structure-name ${struct.bias}">${struct.label}</div>
+            <div class="structure-desc">${struct.desc}</div>
+          </div>
+        `;
+      } else {
+        structureBox.innerHTML = '<div class="muted small" style="padding:16px; text-align:center; font-style:italic;">Unable to classify structure on this timeframe.</div>';
+      }
+    }
+  }
+
+  // Chart pattern list (divergences, H&S, double top/bottom, MA crosses)
+  const chartPatternList = document.getElementById('chartPatternList');
+  if (chartPatternList) {
+    chartPatternList.innerHTML = '';
+    if (bars.length < 30) {
+      chartPatternList.innerHTML = `<div class="muted small" style="padding:16px; text-align:center; font-style:italic;">Need at least 30 bars to scan for chart patterns.</div>`;
+    } else {
+      const chartPats = detectChartPatterns(bars);
+      if (chartPats.length === 0) {
+        chartPatternList.innerHTML = '<div class="muted small" style="padding:16px; text-align:center; font-style:italic;">No multi-bar chart patterns detected on this timeframe.</div>';
+      } else {
+        for (const p of chartPats.slice(0, 6)) {
+          const item = document.createElement('div');
+          item.className = 'chart-pattern-item ' + p.bias;
+          item.innerHTML = `
+            <div>
+              <div class="chart-pattern-name">${p.name}</div>
+              <div class="chart-pattern-desc">${p.desc}</div>
+              <div class="chart-pattern-meta">${p.barsAgo === 0 ? 'Latest bar' : p.barsAgo + ' bars ago'}</div>
+            </div>
+            <div class="badge ${p.bias}">${p.bias}</div>
+          `;
+          chartPatternList.appendChild(item);
+        }
+      }
+    }
+  }
+}
+
+function renderChart(bars, sr) {
+  const ctx = document.getElementById('chart').getContext('2d');
+  // Detect intraday by looking at the time delta between the last two bars
+  let isIntraday = false;
+  if (bars.length >= 2) {
+    const deltaMs = Math.abs(bars[bars.length - 1].time - bars[bars.length - 2].time);
+    isIntraday = deltaMs < 23 * 60 * 60 * 1000; // under 23h => intraday
+  }
+  const labels = bars.map(b => isIntraday
+    ? b.time.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+    : b.time.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }));
+  const closes = bars.map(b => b.close);
+  const sma20 = sma(closes, 20);
+  const sma50 = sma(closes, 50);
+  const bb = bollinger(closes, 20, 2);
+
+  if (chart) chart.destroy();
+
+  // Annotation lines for top S/R
+  const resLine = sr.resistances[0] ? Array(bars.length).fill(sr.resistances[0].price) : null;
+  const supLine = sr.supports[0] ? Array(bars.length).fill(sr.supports[0].price) : null;
+
+  const datasets = [
+    { label: 'Close', data: closes, borderColor: '#1a1611', borderWidth: 2, pointRadius: 0, tension: 0 },
+    { label: 'SMA 20', data: sma20, borderColor: '#967117', borderWidth: 1.2, pointRadius: 0, tension: 0 },
+    { label: 'SMA 50', data: sma50, borderColor: '#7a1f1a', borderWidth: 1.2, pointRadius: 0, tension: 0, borderDash: [5, 5] },
+    { label: 'BB Upper', data: bb.upper, borderColor: 'rgba(122, 113, 102, 0.5)', borderWidth: 1, pointRadius: 0, tension: 0, borderDash: [2, 3] },
+    { label: 'BB Lower', data: bb.lower, borderColor: 'rgba(122, 113, 102, 0.5)', borderWidth: 1, pointRadius: 0, tension: 0, borderDash: [2, 3] }
+  ];
+  if (resLine) datasets.push({ label: 'Resistance', data: resLine, borderColor: 'rgba(122, 31, 26, 0.6)', borderWidth: 1, pointRadius: 0, borderDash: [8, 4] });
+  if (supLine) datasets.push({ label: 'Support', data: supLine, borderColor: 'rgba(45, 74, 45, 0.6)', borderWidth: 1, pointRadius: 0, borderDash: [8, 4] });
+
+  chart = new Chart(ctx, {
+    type: 'line',
+    data: { labels, datasets },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: { labels: { font: { family: "'IBM Plex Mono', monospace", size: 10 }, color: '#1a1611', usePointStyle: true, boxWidth: 8 } },
+        tooltip: { backgroundColor: '#1a1611', titleFont: { family: "'IBM Plex Mono', monospace", size: 10 }, bodyFont: { family: "'IBM Plex Mono', monospace", size: 11 } }
+      },
+      scales: {
+        x: { ticks: { font: { family: "'IBM Plex Mono', monospace", size: 9 }, color: '#7a7166', maxTicksLimit: 12 }, grid: { color: 'rgba(26,22,17,0.04)' } },
+        y: { ticks: { font: { family: "'IBM Plex Mono', monospace", size: 9 }, color: '#7a7166' }, grid: { color: 'rgba(26,22,17,0.04)' } }
+      }
+    }
+  });
+}
+
+// ---------- BUILD INDICATOR SUMMARY ----------
+// Categories: trend, momentum, volatility, volume
+// Same-category indicators are correlated — confluence across categories is more meaningful
+
+function obv(bars) {
+  const out = Array(bars.length).fill(0);
+  for (let i = 1; i < bars.length; i++) {
+    if (bars[i].close > bars[i-1].close) out[i] = out[i-1] + bars[i].volume;
+    else if (bars[i].close < bars[i-1].close) out[i] = out[i-1] - bars[i].volume;
+    else out[i] = out[i-1];
+  }
+  return out;
+}
+
+function buildIndicators(dailyBars) {
+  const closes = dailyBars.map(b => b.close);
+  const i = closes.length - 1;
+  const sma20 = sma(closes, 20)[i];
+  const sma50 = sma(closes, 50)[i];
+  const ema12 = ema(closes, 12)[i];
+  const ema26 = ema(closes, 26)[i];
+  const rsiVal = rsi(closes)[i];
+  const mac = macd(closes);
+  const bb = bollinger(closes);
+  const atrVal = atr(dailyBars)[i];
+  const adxVal = adx(dailyBars)[i];
+  const obvVals = obv(dailyBars);
+  const price = closes[i];
+
+  // OBV slope: positive slope with rising price = confirmation; negative slope with rising price = divergence
+  const obvRecent = obvVals.slice(-20);
+  const obvSlope = (obvRecent[obvRecent.length - 1] - obvRecent[0]) / Math.abs(obvRecent[0] || 1);
+  const priceSlope = (closes[closes.length - 1] - closes[closes.length - 20]) / closes[closes.length - 20];
+  let obvSignal = 'neutral';
+  if (obvSlope > 0.02 && priceSlope > 0) obvSignal = 'bull';       // volume confirms uptrend
+  else if (obvSlope < -0.02 && priceSlope < 0) obvSignal = 'bear'; // volume confirms downtrend
+  else if (obvSlope < -0.02 && priceSlope > 0) obvSignal = 'bear'; // bearish divergence (price up, volume falling)
+  else if (obvSlope > 0.02 && priceSlope < 0) obvSignal = 'bull';  // bullish divergence (price down, volume rising)
+
+  const out = [];
+  out.push({ name: 'SMA 20/50', desc: 'Trend direction', category: 'trend',
+    value: `${sma20?.toFixed(2)} / ${sma50?.toFixed(2)}`,
+    signal: sma20 > sma50 ? 'bull' : 'bear',
+    explainer: `<strong>Simple Moving Average.</strong> The average closing price over 20 bars (short-term) and 50 bars (medium-term). When the 20 sits <em>above</em> the 50, recent prices are running above the longer trend — bullish. When it sits below, the opposite. The gap between them hints at trend strength: wider = stronger trend, narrower = trend weakening or about to flip. A cross is called a "Golden" or "Death" cross (see the Chart patterns panel).`
+  });
+  out.push({ name: 'EMA 12/26', desc: 'Short-term trend', category: 'trend',
+    value: `${ema12?.toFixed(2)} / ${ema26?.toFixed(2)}`,
+    signal: ema12 > ema26 ? 'bull' : 'bear',
+    explainer: `<strong>Exponential Moving Average.</strong> Like SMA but weights recent bars more heavily, so it reacts faster to new price action. 12 and 26 are the classic MACD pair. When EMA 12 crosses above EMA 26, short-term momentum has shifted bullish — often an earlier signal than SMA 20/50. The trade-off: faster reactions mean more false signals in choppy markets.`
+  });
+  out.push({ name: 'RSI (14)', desc: 'Momentum', category: 'momentum',
+    value: rsiVal?.toFixed(1),
+    signal: rsiVal > 70 ? 'bear' : rsiVal < 30 ? 'bull' : 'neutral',
+    explainer: `<strong>Relative Strength Index.</strong> Measures whether recent gains outweigh recent losses over 14 bars, on a 0–100 scale. Above 70 = overbought (historically tends to pull back). Below 30 = oversold (tends to bounce). 40–60 = neutral. <em>Critical caveat:</em> in strong trends, RSI can sit at 80+ for weeks and keep climbing — so don't short just because it's "overbought." Best used alongside trend context and watching for <em>divergences</em> (price makes a new high but RSI doesn't — momentum is fading).`
+  });
+  out.push({ name: 'MACD', desc: 'Momentum divergence', category: 'momentum',
+    value: `${mac.line[i]?.toFixed(2)} / ${mac.signal[i]?.toFixed(2)}`,
+    signal: mac.line[i] > mac.signal[i] ? 'bull' : 'bear',
+    explainer: `<strong>Moving Average Convergence Divergence.</strong> The MACD line is (EMA 12 − EMA 26). The signal line is a 9-bar EMA of that. When MACD crosses above signal, momentum is accelerating up. When it crosses below, accelerating down. The gap between them (the histogram) shows how fast momentum is changing. Like RSI, MACD divergence with price is often more valuable than the crossovers themselves.`
+  });
+  out.push({ name: 'Bollinger position', desc: 'Volatility location', category: 'volatility',
+    value: `${((price - bb.lower[i]) / (bb.upper[i] - bb.lower[i]) * 100).toFixed(0)}%`,
+    signal: price > bb.upper[i] ? 'bear' : price < bb.lower[i] ? 'bull' : 'neutral',
+    explainer: `<strong>Bollinger Bands.</strong> Bands drawn 2 standard deviations above and below the 20-period SMA. The % shows where price sits inside the bands: 0% = touching lower band (oversold extreme), 100% = touching upper band (overbought extreme), 50% = at the midline. Values above 100% or below 0% mean price has pierced the band — that's rare (happens ~5% of the time if volatility is normally distributed) and often signals short-term exhaustion. <em>Don't use as a standalone reversal signal in trending markets</em> — price walks the upper band in strong uptrends.`
+  });
+  out.push({ name: 'ATR (14)', desc: 'Average true range', category: 'volatility',
+    value: atrVal?.toFixed(2), signal: 'neutral',
+    explainer: `<strong>Average True Range.</strong> The average bar-to-bar price range over 14 bars, including overnight gaps. ATR is <em>not directional</em> — it only measures how much the instrument moves, not which way. Primary uses: (1) stop-loss sizing — a 2×ATR stop gives the position room to breathe without being noise-stopped; (2) position sizing — instruments with higher ATR need smaller share counts for the same dollar risk; (3) regime detection — rising ATR means volatility is expanding (often around news or breakouts).`
+  });
+  out.push({ name: 'ADX (14)', desc: 'Trend strength', category: 'trend',
+    value: adxVal?.toFixed(1),
+    signal: adxVal > 25 ? 'bull' : 'neutral',
+    explainer: `<strong>Average Directional Index.</strong> Measures trend <em>strength</em> on a 0–100 scale — NOT direction. Below 20 = no trend (the market is chopping sideways). 20–25 = weak/developing trend. 25–40 = healthy trend. Above 40 = strong trend (often late-stage). Practical rule: favor breakout strategies when ADX is rising above 25, favor mean-reversion (fade extremes) when ADX is below 20. ADX above 25 labeled "bull" here just means "trending" — check the SMA/EMA direction to know which way.`
+  });
+  out.push({ name: 'OBV slope', desc: 'Volume confirmation', category: 'volume',
+    value: `${(obvSlope * 100).toFixed(1)}%`, signal: obvSignal,
+    explainer: `<strong>On-Balance Volume.</strong> A running total that adds the bar's volume on up days and subtracts it on down days. The <em>slope</em> over the last 20 bars tells you whether volume is flowing in or out. Key confluence check: if price is rising AND OBV slope is rising, buyers are stepping in — move is confirmed. If price rises but OBV slope is falling, that's <em>bearish divergence</em> — the rally is thin, few buyers are actually participating. The reverse applies on downtrends.`
+  });
+  return out;
+}
+
+// ---------- CATEGORY CONFLUENCE ----------
+// Real confluence = agreement across DIFFERENT categories, not redundancy within one
+
+function categoryConfluence(indicators) {
+  const byCategory = { trend: [], momentum: [], volatility: [], volume: [] };
+  for (const ind of indicators) {
+    if (ind.category && ind.signal !== 'neutral') byCategory[ind.category].push(ind.signal);
+  }
+  // For each category, determine the majority signal
+  const categoryVotes = {};
+  for (const cat in byCategory) {
+    const votes = byCategory[cat];
+    if (votes.length === 0) continue;
+    const bulls = votes.filter(v => v === 'bull').length;
+    const bears = votes.filter(v => v === 'bear').length;
+    if (bulls > bears) categoryVotes[cat] = 'bull';
+    else if (bears > bulls) categoryVotes[cat] = 'bear';
+    // if tied, no vote from this category
+  }
+  const cats = Object.values(categoryVotes);
+  const bullCats = cats.filter(v => v === 'bull').length;
+  const bearCats = cats.filter(v => v === 'bear').length;
+  return { byCategory, categoryVotes, bullCats, bearCats, totalCats: cats.length };
+}
+
+// ---------- MAIN ----------
+
+async function runAnalysis() {
+  const ticker = document.getElementById('ticker').value.trim().toUpperCase();
+  const interval = document.getElementById('interval').value;
+  const source = document.getElementById('source').value;
+  const keys = {
+    av: document.getElementById('avKey').value.trim(),
+    finnhub: document.getElementById('finnhubKey').value.trim(),
+    twelve: document.getElementById('twelveKey').value.trim()
+  };
+  const newsMode = document.getElementById('newsMode').value;
+
+  const errBox = document.getElementById('errorBox');
+  const loadBox = document.getElementById('loadingBox');
+  const results = document.getElementById('results');
+
+  errBox.innerHTML = '';
+  loadBox.innerHTML = '<div class="loading">Gathering data, running models, weighing evidence</div>';
+  results.classList.add('hidden');
+
+  try {
+    if (!ticker) throw new Error('Enter a ticker symbol.');
+
+    const { intraday: intradayBars, daily: dailyBars, weekly: weeklyBars, spyDaily } =
+      await fetchPriceData(ticker, interval, source, keys);
+
+    let newsItems = [];
+    try {
+      newsItems = await fetchNews(ticker, newsMode, keys.finnhub);
+    } catch (e) {
+      console.warn('News fetch failed:', e);
+    }
+
+    const intraday = timeframeAnalysis(intradayBars, 'Intraday');
+    const daily = timeframeAnalysis(dailyBars, 'Daily');
+    const weekly = timeframeAnalysis(weeklyBars, 'Weekly');
+    const sr = findSwingLevels(dailyBars);
+    const regime = detectRegime(dailyBars);
+    const mc = monteCarloSim(dailyBars);
+    const tRets = returns(dailyBars, 60);
+    const spyRets = returns(spyDaily, 60);
+    const correl = correlation(tRets, spyRets);
+    const patterns = detectPatterns(dailyBars);
+    const indicators = buildIndicators(dailyBars);
+    const sentiment = aggregateSentiment(newsItems);
+    const backtest = walkForwardBacktest(dailyBars);
+    const histMatch = historicalMatch(dailyBars, 10);
+
+    // Fundamentals (fail-soft — works even without Finnhub key)
+    let fundamentals = null;
+    try {
+      const raw = await fetchFundamentals(ticker, keys.finnhub);
+      if (raw) fundamentals = scoreFundamentals(raw, dailyBars);
+    } catch (e) {
+      console.warn('Fundamentals fetch failed:', e);
+    }
+
+    const analysis = { intraday, daily, weekly, sr, regime, mc, correl, patterns, indicators, sentiment, backtest, histMatch, fundamentals, dailyBars, intradayBars, weeklyBars, intradayInterval: interval };
+    window._lastAnalysis = analysis;
+
+    loadBox.innerHTML = '';
+    results.classList.remove('hidden');
+    render(analysis);
+  } catch (e) {
+    loadBox.innerHTML = '';
+    errBox.innerHTML = `<div class="error">Error: ${e.message}</div>`;
+    console.error(e);
+  }
+}
+
+document.getElementById('runBtn').addEventListener('click', runAnalysis);
+document.getElementById('ticker').addEventListener('keydown', e => { if (e.key === 'Enter') runAnalysis(); });
+
+// Re-render trade plan instantly when risk/account inputs change (no re-fetch needed)
+function recomputeTradePlanOnly() {
+  if (!window._lastAnalysis) return;
+  const accountSize = parseFloat(document.getElementById('accountSize').value) || 10000;
+  const riskPct = parseFloat(document.getElementById('riskPct').value) || 1;
+  const verdict = buildAdvisorVerdict(window._lastAnalysis);
+  const plan = buildTradePlan(verdict, window._lastAnalysis, accountSize, riskPct);
+  const planDiv = document.getElementById('tradePlan');
+  if (plan) {
+    planDiv.classList.remove('hidden');
+    document.getElementById('planEntry').textContent = '$' + plan.entry.toFixed(2);
+    document.getElementById('planStop').textContent = '$' + plan.stop.toFixed(2);
+    document.getElementById('planTarget').textContent = '$' + plan.target.toFixed(2);
+    document.getElementById('planSize').textContent = plan.shares + ' sh';
+    document.getElementById('planNote').textContent = plan.note;
+  } else {
+    planDiv.classList.add('hidden');
+  }
+}
+
+// Debounced — waits 300ms after user stops typing
+let _recomputeTimer = null;
+function scheduleRecompute() {
+  clearTimeout(_recomputeTimer);
+  _recomputeTimer = setTimeout(recomputeTradePlanOnly, 300);
+}
+
+document.getElementById('riskPct').addEventListener('input', scheduleRecompute);
+document.getElementById('accountSize').addEventListener('input', scheduleRecompute);
+
+// Auto-run with demo
+runAnalysis();
+</script>
+
+</body>
+</html>
